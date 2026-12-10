@@ -67,16 +67,19 @@ FileComparator <- R6::R6Class(
         self$vrf_add_debug("One of both of the files not available, unable perform comparison")
         result <- "File(s) not available; unable to compare."
       } else {
-        tryCatch({
-          result   <- self$vrf_summary_inner(config, omit)
+        # The tryCatch return value is assigned to result; assigning inside
+        # the error handler would only set a local copy in the handler.
+        result <- tryCatch({
+          summary  <- self$vrf_summary_inner(config, omit)
           addition <- self$vrf_details_supported(config)
 
           if ('' != addition) {
-            result <- paste(result, addition)
+            summary <- paste(summary, addition)
           }
+          summary
         }, error = function(e) {
           self$vrf_add_debug(paste("Processing failed with exception: ", conditionMessage(e)))
-          result <- paste0("Error reading file contents: ", conditionMessage(e))
+          paste0("Error reading file contents: ", conditionMessage(e))
         })
 
       }
@@ -127,11 +130,11 @@ FileComparator <- R6::R6Class(
           )
         )
       } else {
-        tryCatch({
-          result <- self$vrf_details_inner(config, omit)
+        result <- tryCatch({
+          self$vrf_details_inner(config, omit)
         }, error = function(e) {
           self$vrf_add_debug(paste("Processing failed with exception: ", conditionMessage(e)))
-          result <- list(
+          list(
             list(
               type = "text",
               contents = paste0("Error reading file contents: ", conditionMessage(e))
