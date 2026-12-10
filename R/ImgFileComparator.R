@@ -37,6 +37,10 @@
 #'
 #' @export
 #'
+# Disable cyclomatic complexity lint for the R6 class definition as lintr
+# considers the whole class definition as a single function.
+#
+# nolint start: cyclocomp_linter
 ImgFileComparator <- R6::R6Class(
   "ImgFileComparator",
   inherit = BinaryFileComparator,
@@ -88,13 +92,13 @@ ImgFileComparator <- R6::R6Class(
       }
 
       if (is.null(self$image1_raw) || is.null(self$image2_raw)) {
-        result <- self$vrf_details_inner_from_files(config)
+        result <- self$vrf_details_inner_from_files(config, omit)
 
         self$vrf_close_debug()
         return(result)
       }
 
-      result <- self$vrf_details_inner_from_raw(config)
+      result <- self$vrf_details_inner_from_raw(config, omit)
 
       self$vrf_close_debug()
       result
@@ -103,11 +107,14 @@ ImgFileComparator <- R6::R6Class(
     #' @description
     #' Internal method for comparing the earlier populated raw image contents in
     #' details and generating the difference highlight image in case differences
-    #' are found.
+    #' are found. If the 'generic.images_text' option is enabled, the text
+    #' inside the changed images is read with OCR and the text differences are
+    #' shown below the images.
     #'
     #' @param config configuration values
+    #' @param omit   string pattern to omit from the image text comparison
     #*
-    vrf_details_inner_from_raw = function(config) {
+    vrf_details_inner_from_raw = function(config, omit = NULL) {
       self$vrf_open_debug("Img::vrf_details_inner_from_raw", config)
 
       png_prefix <- "data:image/png;base64,"
@@ -129,13 +136,26 @@ ImgFileComparator <- R6::R6Class(
       image1_base64 <- paste0(png_prefix, base64enc::base64encode(image1_raw))
       image2_base64 <- paste0(png_prefix, base64enc::base64encode(image2_raw))
 
+      contents <- self$vrf_render_image_diff(
+        image1_base64,
+        image2_base64,
+        image3_base64
+      )
+
+      # OCR text comparison is only done for changed images. The text diff is
+      # included in the same image result item so that it's displayed together
+      # with the image highlight.
+      if (!is.null(image3_base64) && image_text_enabled(config)) {
+        self$vrf_add_debug("Comparing image text with OCR")
+        contents <- htmltools::tagList(
+          contents,
+          self$vrf_render_text_diff(config, omit)
+        )
+      }
+
       result <- list(
         type     = "image",
-        contents = self$vrf_render_image_diff(
-          image1_base64,
-          image2_base64,
-          image3_base64
-        )
+        contents = contents
       )
 
       self$vrf_close_debug()
@@ -151,8 +171,9 @@ ImgFileComparator <- R6::R6Class(
     #' available from the earlier method calls to the same comparator instance.
     #'
     #' @param config configuration values
+    #' @param omit   string pattern to omit from the image text comparison
     #'
-    vrf_details_inner_from_files = function(config) {
+    vrf_details_inner_from_files = function(config, omit = NULL) {
       self$vrf_open_debug("Img::vrf_details_inner_from_files", config)
 
       file1_size <- file.info(self$file1)$size
@@ -161,10 +182,55 @@ ImgFileComparator <- R6::R6Class(
       file2_size <- file.info(self$file2)$size
       self$image2_raw <- readBin(self$file2, what = "raw", n = file2_size)
 
-      result <- self$vrf_details_inner_from_raw(config)
+      result <- self$vrf_details_inner_from_raw(config, omit)
 
       self$vrf_close_debug()
       result
+    },
+
+    #' @description
+    #' Method for rendering the OCR text comparison of the two raw images as
+    #' a side-by-side text difference.
+    #'
+    #' @param config configuration values
+    #' @param omit   string pattern to omit from the image text comparison
+    #'
+    vrf_render_text_diff = function(config, omit = NULL) {
+      text1 <- image_text_lines(self$image1_raw)
+      text2 <- image_text_lines(self$image2_raw)
+
+      if (identical(omit_lines(text1, omit), omit_lines(text2, omit))) {
+        return(htmltools::tags$div(
+          class = "custom-img-diffobj-text",
+          htmltools::tags$p("Image text (OCR): no differences.")
+        ))
+      }
+
+      my_finalizer_with_omit <- function(x, x.chr) {
+        my_finalizer(x, x.chr, omit)
+      }
+
+      style <- diffobj::StyleHtmlLightRgb(
+        html.output = "diff.w.style",
+        finalizer = my_finalizer_with_omit
+      )
+
+      diff_print <- diffobj::diffChr(
+        text1,
+        text2,
+        tar.banner = "Image version 1 text",
+        cur.banner = "Image version 2 text",
+        context = -1,
+        style = style,
+        mode = "sidebyside",
+        word.diff = ("word" == self$vrf_option_value(config, "generic.level"))
+      )
+
+      htmltools::tags$div(
+        class = "custom-img-diffobj-text",
+        htmltools::tags$p("Image text (OCR) differences:"),
+        htmltools::HTML(as.character(diff_print))
+      )
     },
 
     #' @description
@@ -268,3 +334,27 @@ ImgFileComparator <- R6::R6Class(
     }
   )
 )
+# nolint end: cyclocomp_linter
+
+# Read the text from a raw image with OCR. The image is converted to grayscale
+# and enlarged before OCR, which improves recognition of the small annotation
+# text typical in figures. Returns the non-empty trimmed text lines.
+image_text_lines <- function(raw) {
+  image <- magick::image_read(raw)
+  image <- magick::image_convert(image, colorspace = "gray")
+  image <- magick::image_resize(image, "200%")
+
+  text  <- magick::image_ocr(image)
+  lines <- trimws(strsplit(text, "\n", fixed = TRUE)[[1]])
+
+  lines[lines != ""]
+}
+
+# Remove the lines matching the omit pattern (if given).
+omit_lines <- function(lines, omit) {
+  if (is.null(omit) || "" == paste0(omit)) {
+    return(lines)
+  }
+
+  stringr::str_subset(lines, paste0(omit), negate = TRUE)
+}
