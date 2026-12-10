@@ -39,6 +39,9 @@ Following additional libraries can be installed to extend the provided compariso
 >
 > # pdf comparison functionality
 > install.packages("pdftools")
+>
+> # text (OCR) comparison for images
+> install.packages("tesseract")
 ```
 
 ## Shiny app usage
@@ -80,6 +83,22 @@ PDF comparison features - reading PDF file contents as text for details comparis
 additional `pdftools` library to be installed. This is defined as an optional requirement for the
 `verifyr2` package due to the additional OS level requirements of the package. For more details on
 the package installation, see [pdftools package](https://github.com/ropensci/pdftools).
+
+Image text comparison - reading the text inside changed images (e.g. median and p-value annotations
+in figures) with OCR and showing the text differences - requires additional `tesseract` library to
+be installed (in addition to `magick`). The feature is disabled by default and can be enabled with
+the "Compare text in images (OCR)" option. OCR can misread small or stylised text, so the image
+highlight remains the primary check. For more details on the package installation, see
+[tesseract package](https://github.com/ropensci/tesseract).
+
+## RTF header and footer contents
+
+By default, only the RTF body content is compared, as `striprtf` leaves out the RTF page header and
+footer sections. Many clinical outputs store titles, footnotes, program paths and run dates in these
+sections. To include them in the comparison, enable the "Include header and footer text" RTF option.
+Rows expected to differ, such as run dates, can then be excluded with the omit rows option.
+
+Office lock files (`~$name.rtf`, `.~lock.name.rtf#`) are left out from folder comparisons.
 
 ## Adding support to additional file types
 

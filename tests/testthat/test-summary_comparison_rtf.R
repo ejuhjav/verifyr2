@@ -343,3 +343,189 @@ test_that(paste(
     "File content has changes in 5 place(s)."
   ))
 })
+
+################################################################################
+# Header and footer comparison (rtf.header_footer option)
+################################################################################
+
+test_that(paste(
+  "Returns differences for files with a different row in footer",
+  "when header and footer comparison is enabled"
+), {
+  file1 <- testthat::test_path(base, "base.rtf")
+  file2 <- testthat::test_path(base, "changes_one_row_footer.rtf")
+
+  config_local <- Config$new(FALSE)
+  config_local$set("rtf.header_footer", "yes")
+
+  comparator <- create_comparator(file1, file2)
+  result     <- comparator$vrf_summary(config = config_local)
+
+  expect_equal(result, "Different number of lines in compared content.")
+})
+
+test_that(paste(
+  "Returns 'No differences.' for footer changes that match the omit",
+  "pattern when header and footer comparison is enabled"
+), {
+  file1 <- testthat::test_path(base, "base.rtf")
+  file2 <- testthat::test_path(base, "changes_one_row_footer.rtf")
+
+  config_local <- Config$new(FALSE)
+  config_local$set("rtf.header_footer", "yes")
+
+  comparator <- create_comparator(file1, file2)
+  result     <- comparator$vrf_summary(
+    config = config_local,
+    omit   = "generated"
+  )
+
+  expect_equal(result, "No differences.")
+})
+
+test_that(paste(
+  "Returns 'No differences.' for identical files",
+  "when header and footer comparison is enabled"
+), {
+  file1 <- testthat::test_path(base, "base.rtf")
+  file2 <- testthat::test_path(base, "copy.rtf")
+
+  config_local <- Config$new(FALSE)
+  config_local$set("rtf.header_footer", "yes")
+
+  comparator <- create_comparator(file1, file2)
+  result     <- comparator$vrf_summary(config = config_local)
+
+  expect_equal(result, "No differences.")
+})
+
+test_that("Header and footer text is extracted from the raw RTF", {
+  file <- testthat::test_path(base, "base.rtf")
+
+  comparator <- create_comparator(file, file)
+  result     <- comparator$vrf_header_footer(file)
+
+  expect_equal(result$header, "Page  of")
+  expect_equal(result$footer, c(
+    "Test RTF file generated 2024-02-06",
+    "For verifyr2 testing purposes"
+  ))
+})
+
+################################################################################
+# Error handling
+################################################################################
+
+test_that(paste(
+  "Returns 'Error reading file contents: ...' when the comparison fails"
+), {
+  file1 <- testthat::test_path(base, "base.rtf")
+  file2 <- testthat::test_path(base, "copy.rtf")
+
+  FailingComparator <- R6::R6Class(
+    "FailingComparator",
+    inherit = RtfFileComparator,
+    public = list(
+      vrf_summary_inner = function(config, omit) {
+        stop("test failure")
+      },
+      vrf_details_inner = function(config, omit) {
+        stop("test failure")
+      }
+    )
+  )
+
+  comparator <- FailingComparator$new(file1, file2)
+
+  expect_equal(
+    comparator$vrf_summary(config = config),
+    "Error reading file contents: test failure"
+  )
+
+  details <- comparator$vrf_details(config = config)
+  expect_equal(details[[1]]$type, "text")
+  expect_equal(
+    details[[1]]$contents,
+    "Error reading file contents: test failure"
+  )
+})
+
+################################################################################
+# Embedded image text comparison (generic.images_text option)
+################################################################################
+
+test_that(paste(
+  "Returns image text differences for changed embedded images",
+  "when image text comparison is enabled"
+), {
+  file1 <- testthat::test_path(base, "base_with_image.rtf")
+  file2 <- testthat::test_path(base, "changes_one_row_content_one_image.rtf")
+
+  first_image <- NULL
+
+  # mock OCR so that the test does not depend on tesseract being installed
+  local_mocked_bindings(
+    check_tesseract_available = function() TRUE,
+    image_text_lines = function(raw) {
+      if (is.null(first_image)) first_image <<- raw
+      if (identical(raw, first_image)) "Median 12.3" else "Median 12.9"
+    }
+  )
+
+  config_local <- Config$new(FALSE)
+  config_local$set("generic.images_text", "yes")
+
+  comparator <- create_comparator(file1, file2)
+  result     <- comparator$vrf_summary(config = config_local)
+
+  expect_equal(result, paste(
+    "File content has changes in 1 place(s).",
+    "1/1 embedded images have differences.",
+    "1/1 embedded images have text (OCR) differences."
+  ))
+
+  details <- comparator$vrf_details(config = config_local)
+  image   <- as.character(details[[length(details)]]$contents)
+
+  expect_true(grepl("Image text (OCR) differences:", image, fixed = TRUE))
+})
+
+test_that(paste(
+  "Does not compare image text when image text comparison is disabled"
+), {
+  file1 <- testthat::test_path(base, "base_with_image.rtf")
+  file2 <- testthat::test_path(base, "changes_one_row_content_one_image.rtf")
+
+  comparator <- create_comparator(file1, file2)
+  result     <- comparator$vrf_summary(config = config)
+
+  expect_equal(result, paste(
+    "File content has changes in 1 place(s).",
+    "1/1 embedded images have differences."
+  ))
+})
+
+test_that("Image text comparison is not done without tesseract", {
+  file1 <- testthat::test_path(base, "base_with_image.rtf")
+  file2 <- testthat::test_path(base, "changes_one_row_content_one_image.rtf")
+
+  local_mocked_bindings(
+    check_tesseract_available = function() FALSE
+  )
+
+  config_local <- Config$new(FALSE)
+  expect_equal(config_local$get("generic.images_text"), "no")
+  schema_item <- config_local$get_schema_item("generic.images_text")
+  expect_equal(schema_item$options, "no")
+
+  # even if set explicitly, OCR is skipped when tesseract is not available
+  config_local$set("generic.images_text", "yes")
+
+  comparator <- create_comparator(file1, file2)
+  result     <- comparator$vrf_summary(config = config_local)
+
+  expect_equal(result, paste(
+    "File content has changes in 1 place(s).",
+    "1/1 embedded images have differences."
+  ))
+})

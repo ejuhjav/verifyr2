@@ -56,6 +56,7 @@ comparator <- ImgFileComparator$new(NULL, NULL, image1_raw, image2_raw)
 \item \href{#method-ImgFileComparator-vrf_details_inner}{\code{ImgFileComparator$vrf_details_inner()}}
 \item \href{#method-ImgFileComparator-vrf_details_inner_from_raw}{\code{ImgFileComparator$vrf_details_inner_from_raw()}}
 \item \href{#method-ImgFileComparator-vrf_details_inner_from_files}{\code{ImgFileComparator$vrf_details_inner_from_files()}}
+\item \href{#method-ImgFileComparator-vrf_render_text_diff}{\code{ImgFileComparator$vrf_render_text_diff()}}
 \item \href{#method-ImgFileComparator-vrf_details_supported}{\code{ImgFileComparator$vrf_details_supported()}}
 \item \href{#method-ImgFileComparator-vrf_render_image_diff}{\code{ImgFileComparator$vrf_render_image_diff()}}
 \item \href{#method-ImgFileComparator-clone}{\code{ImgFileComparator$clone()}}
@@ -128,15 +129,19 @@ and shouldn't be called directly by the user.
 \subsection{Method \code{vrf_details_inner_from_raw()}}{
 Internal method for comparing the earlier populated raw image contents in
 details and generating the difference highlight image in case differences
-are found.
+are found. If the 'generic.images_text' option is enabled, the text
+inside the changed images is read with OCR and the text differences are
+shown below the images.
 \subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ImgFileComparator$vrf_details_inner_from_raw(config)}\if{html}{\out{</div>}}
+\if{html}{\out{<div class="r">}}\preformatted{ImgFileComparator$vrf_details_inner_from_raw(config, omit = NULL)}\if{html}{\out{</div>}}
 }
 
 \subsection{Arguments}{
 \if{html}{\out{<div class="arguments">}}
 \describe{
 \item{\code{config}}{configuration values}
+
+\item{\code{omit}}{string pattern to omit from the image text comparison}
 }
 \if{html}{\out{</div>}}
 }
@@ -152,13 +157,35 @@ image, raw image). These methods are intended to improve the performance
 so that best suiting method version can be used depending on what data is
 available from the earlier method calls to the same comparator instance.
 \subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ImgFileComparator$vrf_details_inner_from_files(config)}\if{html}{\out{</div>}}
+\if{html}{\out{<div class="r">}}\preformatted{ImgFileComparator$vrf_details_inner_from_files(config, omit = NULL)}\if{html}{\out{</div>}}
 }
 
 \subsection{Arguments}{
 \if{html}{\out{<div class="arguments">}}
 \describe{
 \item{\code{config}}{configuration values}
+
+\item{\code{omit}}{string pattern to omit from the image text comparison}
+}
+\if{html}{\out{</div>}}
+}
+}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-ImgFileComparator-vrf_render_text_diff"></a>}}
+\if{latex}{\out{\hypertarget{method-ImgFileComparator-vrf_render_text_diff}{}}}
+\subsection{Method \code{vrf_render_text_diff()}}{
+Method for rendering the OCR text comparison of the two raw images as
+a side-by-side text difference.
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{ImgFileComparator$vrf_render_text_diff(config, omit = NULL)}\if{html}{\out{</div>}}
+}
+
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{config}}{configuration values}
+
+\item{\code{omit}}{string pattern to omit from the image text comparison}
 }
 \if{html}{\out{</div>}}
 }

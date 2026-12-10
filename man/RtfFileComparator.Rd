@@ -38,6 +38,7 @@ comparator <- RtfFileComparator$new(file1, file2)
 \itemize{
 \item \href{#method-RtfFileComparator-vrf_contents}{\code{RtfFileComparator$vrf_contents()}}
 \item \href{#method-RtfFileComparator-vrf_images}{\code{RtfFileComparator$vrf_images()}}
+\item \href{#method-RtfFileComparator-vrf_header_footer}{\code{RtfFileComparator$vrf_header_footer()}}
 \item \href{#method-RtfFileComparator-safe_read_rtf}{\code{RtfFileComparator$safe_read_rtf()}}
 \item \href{#method-RtfFileComparator-clone}{\code{RtfFileComparator$clone()}}
 }
@@ -75,7 +76,9 @@ is intended to be called only by the comparator classes in the processing
 and shouldn't be called directly by the user.
 
 For RtfComparator, only the RTF file content part is returned for
-comparison.
+comparison by default. If the 'rtf.header_footer' option is enabled,
+the page header text is added before and the page footer text after
+the content part.
 \subsection{Usage}{
 \if{html}{\out{<div class="r">}}\preformatted{RtfFileComparator$vrf_contents(file, config, omit)}\if{html}{\out{</div>}}
 }
@@ -108,6 +111,27 @@ given source file.
 \item{\code{file}}{file for which to get the embedded image details}
 
 \item{\code{config}}{configuration values}
+}
+\if{html}{\out{</div>}}
+}
+}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-RtfFileComparator-vrf_header_footer"></a>}}
+\if{latex}{\out{\hypertarget{method-RtfFileComparator-vrf_header_footer}{}}}
+\subsection{Method \code{vrf_header_footer()}}{
+Method for getting the page header and footer text from an RTF file.
+striprtf skips the header and footer destinations entirely, so these
+groups are extracted from the raw RTF and converted separately.
+Repeated identical lines (e.g. same titles for every section) are only
+included once.
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{RtfFileComparator$vrf_header_footer(file)}\if{html}{\out{</div>}}
+}
+
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{file}}{file for which to get the header and footer text}
 }
 \if{html}{\out{</div>}}
 }
