@@ -73,15 +73,38 @@ TxtWithImagesFileComparator <- R6::R6Class(
             # total count.
             matches <- 0
             total <- length(self$file1_images_raw)
+            changed <- c()
 
             for (index in seq_along(self$file1_images_raw)) {
               if (identical(self$file1_images_raw[[index]], self$file2_images_raw[[index]])) {
                 matches <- matches + 1
+              } else {
+                changed <- c(changed, index)
               }
             }
 
             if (matches != length(self$file1_images_raw)) {
               result_images <- paste0(total - matches, "/", total, " embedded images have differences.")
+
+              # Optionally compare the text inside the changed images with OCR
+              # (e.g. median and p-value annotations in figures).
+              if (image_text_enabled(config)) {
+                text_changes <- 0
+
+                for (index in changed) {
+                  text1 <- omit_lines(image_text_lines(self$file1_images_raw[[index]]), omit)
+                  text2 <- omit_lines(image_text_lines(self$file2_images_raw[[index]]), omit)
+
+                  if (!identical(text1, text2)) {
+                    text_changes <- text_changes + 1
+                  }
+                }
+
+                result_images <- paste0(
+                  result_images, " ", text_changes, "/", total,
+                  " embedded images have text (OCR) differences."
+                )
+              }
             }
           }
           result <- paste0(result, " ", result_images)

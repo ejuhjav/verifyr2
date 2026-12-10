@@ -41,7 +41,9 @@ RtfFileComparator <- R6::R6Class(
     #' and shouldn't be called directly by the user.
     #'
     #' For RtfComparator, only the RTF file content part is returned for
-    #' comparison.
+    #' comparison by default. If the 'rtf.header_footer' option is enabled,
+    #' the page header text is added before and the page footer text after
+    #' the content part.
     #'
     #' @param file   file for which to get the contents
     #' @param config configuration values
@@ -52,6 +54,13 @@ RtfFileComparator <- R6::R6Class(
 
       # Get the RTF text content
       contents <- self$safe_read_rtf(file = file)
+
+      if ("yes" == super$vrf_option_value(config, "rtf.header_footer")) {
+        self$vrf_add_debug("Including RTF header and footer contents")
+        header_footer <- self$vrf_header_footer(file)
+        contents <- c(header_footer$header, contents, header_footer$footer)
+      }
+
       result   <- self$vrf_contents_inner(contents, config, omit)
 
       self$vrf_close_debug()
@@ -108,6 +117,24 @@ RtfFileComparator <- R6::R6Class(
     },
 
     #' @description
+    #' Method for getting the page header and footer text from an RTF file.
+    #' striprtf skips the header and footer destinations entirely, so these
+    #' groups are extracted from the raw RTF and converted separately.
+    #' Repeated identical lines (e.g. same titles for every section) are only
+    #' included once.
+    #'
+    #' @param file file for which to get the header and footer text
+    #'
+    vrf_header_footer = function(file) {
+      text <- paste(readLines(file, warn = FALSE), collapse = "\n")
+
+      list(
+        header = rtf_destination_text(text, "header"),
+        footer = rtf_destination_text(text, "footer")
+      )
+    },
+
+    #' @description
     #' RTF content reading method with some fallback options to fix simple
     #' file content issues.
     #'
@@ -131,3 +158,51 @@ RtfFileComparator <- R6::R6Class(
     }
   )
 )
+
+# Extract the plain text from all the RTF groups of the given destination type
+# (e.g. "header" also covers \headerl, \headerr and \headerf). The groups are
+# located with brace depth matching on the raw RTF text and converted
+# separately with striprtf, since striprtf drops these destinations.
+rtf_destination_text <- function(text, destination) {
+  start_pattern <- paste0("\\{\\\\", destination, "[lrf]?(?![A-Za-z])")
+  starts <- gregexpr(start_pattern, text, perl = TRUE)[[1]]
+
+  if (starts[1] == -1) {
+    return(character(0))
+  }
+
+  # unescaped brace positions and the running brace depth after each brace
+  braces <- gregexpr("(?<!\\\\)[{}]", text, perl = TRUE)[[1]]
+  chars  <- substring(text, braces, braces)
+  depth  <- cumsum(ifelse(chars == "{", 1, -1))
+
+  code_page <- stringr::str_match(text, "\\\\ansicpg([0-9]+)")[, 2]
+  prefix    <- if (is.na(code_page)) "" else paste0("\\ansicpg", code_page, " ")
+
+  result <- character(0)
+
+  for (start in starts) {
+    index <- match(start, braces)
+
+    if (is.na(index)) {
+      next
+    }
+
+    # group ends at the first later brace that returns to the outer depth
+    after <- which(seq_along(braces) > index & depth == depth[index] - 1)
+
+    if (length(after) == 0) {
+      next
+    }
+
+    group <- substr(text, start, braces[after[1]])
+
+    # drop the destination control word so that striprtf keeps the text
+    group <- sub(start_pattern, "{", group, perl = TRUE)
+    lines <- striprtf::strip_rtf(paste0("{\\rtf1\\ansi", prefix, group, "}"))
+    lines <- trimws(lines)
+    result <- c(result, lines[lines != ""])
+  }
+
+  unique(result)
+}
