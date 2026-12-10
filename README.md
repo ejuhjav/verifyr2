@@ -81,6 +81,8 @@ additional `pdftools` library to be installed. This is defined as an optional re
 `verifyr2` package due to the additional OS level requirements of the package. For more details on
 the package installation, see [pdftools package](https://github.com/ropensci/pdftools).
 
+Office lock files (`~$name.rtf`, `.~lock.name.rtf#`) are left out from folder comparisons.
+
 ## Adding support to additional file types
 
 The file comparison logic is implemented with a generic structure that supports easy addition of
