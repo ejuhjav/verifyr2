@@ -343,3 +343,41 @@ test_that(paste(
     "File content has changes in 5 place(s)."
   ))
 })
+
+################################################################################
+# Error handling
+################################################################################
+
+test_that(paste(
+  "Returns 'Error reading file contents: ...' when the comparison fails"
+), {
+  file1 <- testthat::test_path(base, "base.rtf")
+  file2 <- testthat::test_path(base, "copy.rtf")
+
+  FailingComparator <- R6::R6Class(
+    "FailingComparator",
+    inherit = RtfFileComparator,
+    public = list(
+      vrf_summary_inner = function(config, omit) {
+        stop("test failure")
+      },
+      vrf_details_inner = function(config, omit) {
+        stop("test failure")
+      }
+    )
+  )
+
+  comparator <- FailingComparator$new(file1, file2)
+
+  expect_equal(
+    comparator$vrf_summary(config = config),
+    "Error reading file contents: test failure"
+  )
+
+  details <- comparator$vrf_details(config = config)
+  expect_equal(details[[1]]$type, "text")
+  expect_equal(
+    details[[1]]$contents,
+    "Error reading file contents: test failure"
+  )
+})

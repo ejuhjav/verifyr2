@@ -155,3 +155,19 @@ test_that(paste(
   html_output <- paste(html_output, collapse = "\n")
   expect_true(grepl("class='ignore'", html_output))
 })
+
+test_that("Single line differences get row numbers without warnings", {
+  file1 <- tempfile(fileext = ".txt")
+  file2 <- tempfile(fileext = ".txt")
+  on.exit(unlink(c(file1, file2)))
+
+  writeLines("Median 12.3", file1)
+  writeLines("Median 12.9", file2)
+
+  comparator <- create_comparator(file1, file2)
+
+  expect_no_warning(
+    result <- comparator$vrf_details(config = config)
+  )
+  expect_true(grepl("[1]", result[[1]]$contents, fixed = TRUE))
+})

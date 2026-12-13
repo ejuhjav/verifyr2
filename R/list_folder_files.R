@@ -3,6 +3,9 @@
 #' \code{list_folder_files} List files that exist in two folders with a specific
 #' name pattern
 #'
+#' Office lock and temporary files (names starting with "~$" or ".~lock.")
+#' are left out, since they are not real outputs and cannot be compared.
+#'
 #' @param folder1 character, giving the the full file path and name of the
 #'                folder where first files are stored (required)
 #' @param folder2 character, giving the the full file path and name of the
@@ -48,8 +51,19 @@ list_folder_files <- function(folder1, folder2, pattern = NULL) {
 folder_info <- function(folder, column_name, pattern) {
   files  <- list.files(path = folder, pattern = pattern)
   paths  <- list.files(path = folder, pattern = pattern, full.names = TRUE)
+
+  # leave out office lock/temporary files (e.g. "~$T_14_1.rtf" created by Word
+  # while a file is open, ".~lock.T_14_1.rtf#" created by LibreOffice)
+  keep   <- !is_lock_file(files)
+  files  <- files[keep]
+  paths  <- paths[keep]
+
   data   <- tibble::tibble(file = files)
   data[[column_name]] <- paths
 
   data
+}
+
+is_lock_file <- function(files) {
+  grepl("^~\\$", files) | grepl("^\\.~lock\\.", files)
 }

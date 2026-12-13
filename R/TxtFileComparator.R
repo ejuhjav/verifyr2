@@ -264,12 +264,12 @@ my_finalizer <- function(x, x.chr, omit) {
     }
 
     if (grepl("<div class='diffobj-header'>@@ .*@@</div>", row)) {
-      index <- as.integer(sub(".*@@\\s*([0-9]+),.*@@.*", "\\1", row)) - 1
+      index <- as.integer(sub(".*@@\\s*([0-9]+)[, ].*@@.*", "\\1", row)) - 1
     }
 
     if (i > 3) {
       if (grepl("<div class='diffobj-header'>@@ .*@@</div>", row)) {
-        index <- as.integer(sub(".*@@\\s*([0-9]+),.*@@.*", "\\1", row)) - 1
+        index <- as.integer(sub(".*@@\\s*([0-9]+)[, ].*@@.*", "\\1", row)) - 1
       } else {
         index <- index + 1
       }

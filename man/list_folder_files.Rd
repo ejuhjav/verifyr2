@@ -24,6 +24,10 @@ Returns a tibble, \code{selected_files} with 2 columns \code{file1},
 \code{list_folder_files} List files that exist in two folders with a specific
 name pattern
 }
+\details{
+Office lock and temporary files (names starting with "~$" or ".~lock.")
+are left out, since they are not real outputs and cannot be compared.
+}
 \examples{
 
 folder1 <- paste0(fs::path_package("/extdata/base_files/",
