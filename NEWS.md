@@ -7,7 +7,6 @@
 - Fix `object 'result' not found` error in `vrf_summary()` and `vrf_details()` when reading file contents fails; the error message is now returned as the comparison result.
 - Fix row numbering for single line differences in details comparison.
 
-
 # verifyr2 1.3.0
 
 ## Improvements
