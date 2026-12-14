@@ -34,6 +34,22 @@ rtf_images_desc <- paste0(
   "not contain images."
 )
 
+generic_images_text_desc <- paste0(
+  "Option to define whether the text inside images (e.g. median, hazard ",
+  "ratio and p-value annotations in figures) should be read with OCR and ",
+  "compared as text when images differ. Requires the 'tesseract' package. ",
+  "OCR adds processing time per changed image and may misread small or ",
+  "stylised text, so the image highlight remains the primary check."
+)
+
+rtf_header_footer_desc <- paste0(
+  "Option to define whether the RTF page header and footer text (e.g. ",
+  "titles, footnotes, program paths and run dates) should be included in ",
+  "the comparison. By default only the RTF body content is compared. When ",
+  "enabled, rows that are expected to differ, such as run dates, can be ",
+  "excluded with the omit rows option."
+)
+
 pdf_details_desc <- paste0(
   "Option to define whether detailed PDF comparison should be performed. ",
   "Disabling this option is generally not recommended for users. However, it ",
@@ -97,6 +113,20 @@ set_nested_value <- function(config, key, value) {
 
 check_magick_available <- function() {
   requireNamespace("magick", quietly = TRUE)
+}
+
+check_tesseract_available <- function() {
+  requireNamespace("tesseract", quietly = TRUE) && check_magick_available()
+}
+
+# Whether the OCR based image text comparison is enabled and available.
+image_text_enabled <- function(config) {
+  if (is.null(config)) {
+    return(FALSE)
+  }
+
+  value <- config$get("generic.images_text")
+  !is.null(value) && "yes" == value && check_tesseract_available()
 }
 
 check_pdftools_available <- function() {
@@ -267,6 +297,13 @@ Config <- R6::R6Class(
             reload  = TRUE,
             desc    = generic_images_desc
           ),
+          images_text = list(
+            title   = "Compare text in images (OCR)",
+            options = c("yes", "no"),
+            default = "no",
+            reload  = TRUE,
+            desc    = generic_images_text_desc
+          ),
           debug = list(
             title   = "Debugging enabled",
             options = c("yes", "no"),
@@ -283,6 +320,13 @@ Config <- R6::R6Class(
             default = "yes",
             reload  = TRUE,
             desc    = rtf_images_desc
+          ),
+          header_footer = list(
+            title   = "Include header and footer text",
+            options = c("yes", "no"),
+            default = "no",
+            reload  = TRUE,
+            desc    = rtf_header_footer_desc
           )
         ),
         pdf = list(
@@ -343,6 +387,16 @@ Config <- R6::R6Class(
           default = "no",
           reload  = TRUE,
           desc    = rtf_images_desc
+        )
+      }
+
+      if (!check_tesseract_available()) {
+        schema[["generic"]][["images_text"]] <- list(
+          title   = "Compare text in images (missing tesseract library)",
+          options = c("no"),
+          default = "no",
+          reload  = TRUE,
+          desc    = generic_images_text_desc
         )
       }
 
