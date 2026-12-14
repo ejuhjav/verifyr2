@@ -102,7 +102,7 @@ TxtWithImagesFileComparator <- R6::R6Class(
 
                 result_images <- paste0(
                   result_images, " ", text_changes, "/", total,
-                  " embedded images have text (OCR) differences."
+                  " embedded images have text differences."
                 )
               }
             }

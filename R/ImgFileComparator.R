@@ -202,7 +202,7 @@ ImgFileComparator <- R6::R6Class(
       if (identical(omit_lines(text1, omit), omit_lines(text2, omit))) {
         return(htmltools::tags$div(
           class = "custom-img-diffobj-text",
-          htmltools::tags$p("Image text (OCR): no differences.")
+          htmltools::tags$p("Image text: no differences.")
         ))
       }
 
@@ -228,7 +228,7 @@ ImgFileComparator <- R6::R6Class(
 
       htmltools::tags$div(
         class = "custom-img-diffobj-text",
-        htmltools::tags$p("Image text (OCR) differences:"),
+        htmltools::tags$p("Image text differences:"),
         htmltools::HTML(as.character(diff_print))
       )
     },

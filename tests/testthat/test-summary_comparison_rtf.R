@@ -481,13 +481,13 @@ test_that(paste(
   expect_equal(result, paste(
     "File content has changes in 1 place(s).",
     "1/1 embedded images have differences.",
-    "1/1 embedded images have text (OCR) differences."
+    "1/1 embedded images have text differences."
   ))
 
   details <- comparator$vrf_details(config = config_local)
   image   <- as.character(details[[length(details)]]$contents)
 
-  expect_true(grepl("Image text (OCR) differences:", image, fixed = TRUE))
+  expect_true(grepl("Image text differences:", image, fixed = TRUE))
 })
 
 test_that(paste(
