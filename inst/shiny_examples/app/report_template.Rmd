@@ -26,7 +26,7 @@ version    <- params$version
 # report changed figures as matches.
 is_match <- function(result) {
   difference <- paste(
-    "have differences", "have text \\(OCR\\) differences", "changes in",
+    "have (text )?differences", "changes in",
     "[Dd]ifferent", "failed", "Error", "not available",
     sep = "|"
   )
