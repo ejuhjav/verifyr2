@@ -338,16 +338,68 @@ ImgFileComparator <- R6::R6Class(
 
 # Read the text from a raw image with OCR. The image is converted to grayscale
 # and enlarged before OCR, which improves recognition of the small annotation
-# text typical in figures. Returns the non-empty trimmed text lines.
+# text typical in figures. Returns the cleaned non-empty text lines.
 image_text_lines <- function(raw) {
   image <- magick::image_read(raw)
   image <- magick::image_convert(image, colorspace = "gray")
   image <- magick::image_resize(image, "200%")
 
-  text  <- magick::image_ocr(image)
-  lines <- trimws(strsplit(text, "\n", fixed = TRUE)[[1]])
+  text <- image_ocr_text(image)
 
-  lines[lines != ""]
+  clean_ocr_lines(strsplit(text, "\n", fixed = TRUE)[[1]])
+}
+
+# Run OCR on a magick image (separate function so that it can be mocked).
+image_ocr_text <- function(image) {
+  magick::image_ocr(image)
+}
+
+# Clean OCR text lines so that the comparison focuses on the readable text and
+# numbers rather than OCR noise:
+# - typographic symbols are mapped to plain ones (unicode minus to "-", "<=")
+# - other symbols, such as legend line glyphs read from plot lines and
+#   markers, are removed
+# - letters misread inside numbers are corrected (O to 0, l/I to 1)
+# - lines made only of single characters (e.g. axis ticks read as "T T T")
+#   are dropped
+clean_ocr_lines <- function(lines) {
+  lines <- enc2utf8(as.character(lines))
+
+  # map typographic symbols to plain equivalents
+  lines <- gsub("[\u2212\u2013\u2014]", "-", lines, perl = TRUE)
+  lines <- gsub("\u2264", "<=", lines, perl = TRUE)
+  lines <- gsub("\u2265", ">=", lines, perl = TRUE)
+
+  # remove symbols outside letters, digits and common statistics punctuation
+  symbols <- "[^\\p{L}\\p{N}\\s.,:;%=<>()\\[\\]+*/'-]"
+  lines   <- gsub(symbols, " ", lines, perl = TRUE)
+
+  # remove dashes left over from legend line glyphs at the start of a line
+  lines <- sub("^[\\s-]+(?=\\p{L})", "", lines, perl = TRUE)
+
+  # correct letters misread inside numbers, e.g. "0.O5" -> "0.05"
+  lines <- vapply(lines, fix_ocr_numbers, character(1), USE.NAMES = FALSE)
+
+  lines <- trimws(gsub("\\s+", " ", lines, perl = TRUE))
+
+  # drop empty lines and lines made only of single characters
+  single <- grepl("^(\\S( \\S)*)?$", lines, perl = TRUE) & !grepl("\\d", lines)
+  lines[!single]
+}
+
+# Correct O/o to 0 and l/I to 1 in number-like parts of the line that contain
+# at least one digit (letters inside words, e.g. "CI", are left as they are).
+fix_ocr_numbers <- function(line) {
+  pattern <- "(?<!\\p{L})[0-9OolI][0-9OolI.,]*(?!\\p{L})"
+  matches <- gregexpr(pattern, line, perl = TRUE)
+
+  regmatches(line, matches) <- lapply(regmatches(line, matches), function(x) {
+    fix <- grepl("[0-9]", x)
+    x[fix] <- chartr("OolI", "0011", x[fix])
+    x
+  })
+
+  line
 }
 
 # Remove the lines matching the omit pattern (if given).

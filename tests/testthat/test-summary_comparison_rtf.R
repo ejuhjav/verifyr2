@@ -529,3 +529,29 @@ test_that("Image text comparison is not done without tesseract", {
     "1/1 embedded images have differences."
   ))
 })
+
+test_that("OCR text lines are cleaned from symbols and misread numbers", {
+  lines <- c(
+    "—— T-DXd (median 26.1)",
+    "HR 0.72 (95% Cl 0.58, 0.89)",
+    "Log-rank p = 0.0O21",
+    "T T T T T T T",
+    "5 10 15 20 25 30 35",
+    "Difference −1.5 (−2.0, l.2)",
+    "p ≤ 0.001",
+    "",
+    "n = 1O4",
+    "Overall survival"
+  )
+
+  expect_equal(clean_ocr_lines(lines), c(
+    "T-DXd (median 26.1)",
+    "HR 0.72 (95% Cl 0.58, 0.89)",
+    "Log-rank p = 0.0021",
+    "5 10 15 20 25 30 35",
+    "Difference -1.5 (-2.0, 1.2)",
+    "p <= 0.001",
+    "n = 104",
+    "Overall survival"
+  ))
+})
