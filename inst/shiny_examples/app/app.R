@@ -26,6 +26,7 @@ if (isTRUE(debug)) {
 omit_presets <- c(
   "Demo: iris species (example files)" = "versicolor",
   "Dates (15DEC2026 or 2026-12-15)"    = "[0-9]{2}[A-Z]{3}[0-9]{4}|[0-9]{4}-[0-9]{2}-[0-9]{2}",
+  "Run time (14:27 or 14:27:05)"       = "[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?",
   "Program or source path"             = "Program:|Source:",
   "Page numbering"                     = "Page [0-9]+ of [0-9]+"
 )
