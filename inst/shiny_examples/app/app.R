@@ -41,7 +41,7 @@ vrf_omit_input <- function(input_id) {
   )
 }
 
-collapse_omit <- function(x) {
+collapse_patterns <- function(x) {
   if (is.null(x) || length(x) == 0) {
     return("")
   }
@@ -49,16 +49,14 @@ collapse_omit <- function(x) {
   paste(x, collapse = "|")
 }
 
-# file name pattern choices based on the file extensions in the two folders
+# file name pattern choices from the file extensions in the two folders;
+# multiple selections are combined with "|"
 file_pattern_choices <- function(folder1, folder2) {
   files <- c(list.files(folder1), list.files(folder2))
   exts  <- sort(unique(tools::file_ext(files)))
   exts  <- exts[exts != ""]
 
-  c(
-    "All files" = "",
-    stats::setNames(paste0("\\.", exts, "$"), paste0("*.", exts))
-  )
+  stats::setNames(paste0("\\.", exts, "$"), paste0("*.", exts))
 }
 
 vrf_folder_input <- function(input_id, label, value = "", ...) {
@@ -170,7 +168,7 @@ search_container <- function() {
                 "file_name_pattern",
                 "File Name Pattern",
                 choices  = NULL,
-                multiple = FALSE,
+                multiple = TRUE,
                 options  = list(create = TRUE, placeholder = "All files")
               ),
             ),
@@ -940,7 +938,7 @@ server <- function(input, output, session) {
 
 list_files <- function(input, summary_text, current_omit_rv) {
   if (input$compare_tabs == "tabs_folder") {
-    current_omit_rv(collapse_omit(input$omit_rows))
+    current_omit_rv(collapse_patterns(input$omit_rows))
 
     if (file.exists(input$folder1) && file.exists(input$folder2)) {
       set_visibility("comparison_comments_container", FALSE)
@@ -951,7 +949,7 @@ list_files <- function(input, summary_text, current_omit_rv) {
       verifyr2::list_folder_files(
         input$folder1,
         input$folder2,
-        input$file_name_pattern
+        collapse_patterns(input$file_name_pattern)
       )
     } else {
       set_reactive_text(
@@ -961,7 +959,7 @@ list_files <- function(input, summary_text, current_omit_rv) {
       NULL
     }
   } else {
-    current_omit_rv(collapse_omit(input$omit_file_rows))
+    current_omit_rv(collapse_patterns(input$omit_file_rows))
 
     if (file.exists(input$file1) && file.exists(input$file2)) {
       set_visibility("comparison_comments_container", FALSE)
