@@ -55,7 +55,7 @@ file_pair_choices <- function(folder1, folder2, pattern) {
   files <- verifyr2::list_folder_files(folder1, folder2, pattern)
 
   if (is.null(files) || nrow(files) == 0) {
-    return(list(names = list(), values = character(0)))
+    return(list(names = list(), values = character(0), only1 = 0, only2 = 0))
   }
 
   values <- pair_names(files)
@@ -69,7 +69,12 @@ file_pair_choices <- function(folder1, folder2, pattern) {
     }
   })
 
-  list(names = labels, values = values)
+  list(
+    names  = labels,
+    values = values,
+    only1  = sum(is.na(files$file2)),
+    only2  = sum(is.na(files$file1))
+  )
 }
 
 file_item_label <- function(name, only = NULL) {
@@ -219,21 +224,28 @@ search_container <- function() {
                 shiny::div(class = "vrf-files-header",
                   shiny::span(class = "vrf-files-title", "Files to compare"),
                   shiny::uiOutput("files_count", inline = TRUE),
-                  shiny::span(class = "vrf-files-legend",
-                    shiny::span(class = "vrf-legend vrf-only1", "folder 1 only"),
-                    shiny::span(class = "vrf-legend vrf-only2", "folder 2 only")
-                  ),
+                  shiny::uiOutput("files_legend", inline = TRUE),
                   shiny::span(class = "vrf-files-actions",
-                    shiny::actionButton(
-                      "files_select_all", "Select all",
-                      class = "btn-xs btn-default"
+                    shiny::tags$input(
+                      type        = "search",
+                      class       = "form-control input-sm vrf-files-search",
+                      placeholder = "Search files"
                     ),
-                    shiny::actionButton(
-                      "files_clear", "Clear",
-                      class = "btn-xs btn-default"
+                    shiny::tags$button(
+                      type  = "button",
+                      class = "btn btn-xs btn-default vrf-files-select",
+                      title = "Tick all files currently shown",
+                      "Select all"
+                    ),
+                    shiny::tags$button(
+                      type  = "button",
+                      class = "btn btn-xs btn-default vrf-files-clear",
+                      title = "Untick all files currently shown",
+                      "Clear"
                     )
                   )
                 ),
+                shiny::div(class = "vrf-files-filter-note"),
                 shiny::div(class = "vrf-files-body",
                   shiny::checkboxGroupInput(
                     "files_selected",
@@ -339,6 +351,7 @@ ui <- shiny::fluidPage(
   shinyjs::useShinyjs(),
   shiny::includeCSS("styles.css"),
   shiny::includeCSS("image_diff_styles.css"),
+  shiny::includeScript("files_filter.js"),
   javascript_additions(),
   page_icon(),
   search_container(),
@@ -609,17 +622,21 @@ server <- function(input, output, session) {
     )
   })
 
-  shiny::observeEvent(input$files_select_all, {
-    shiny::updateCheckboxGroupInput(
-      session, "files_selected",
-      selected = file_pairs()$values
-    )
-  })
+  # the folder only chips also work as filters (see files_filter.js)
+  output$files_legend <- shiny::renderUI({
+    pairs <- file_pairs()
 
-  shiny::observeEvent(input$files_clear, {
-    shiny::updateCheckboxGroupInput(
-      session, "files_selected",
-      selected = character(0)
+    shiny::span(class = "vrf-files-legend",
+      shiny::tags$button(
+        type = "button", class = "vrf-legend vrf-only1",
+        `data-filter` = "vrf-only1", title = "Show only these files",
+        paste0("folder 1 only (", pairs$only1, ")")
+      ),
+      shiny::tags$button(
+        type = "button", class = "vrf-legend vrf-only2",
+        `data-filter` = "vrf-only2", title = "Show only these files",
+        paste0("folder 2 only (", pairs$only2, ")")
+      )
     )
   })
 
