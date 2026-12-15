@@ -21,6 +21,46 @@ if (isTRUE(debug)) {
 # Custom input functions
 # ==============================================================================
 
+# preset options for the omit rows input; users can also type their own
+# regular expressions. multiple selections are combined with "|".
+omit_presets <- c(
+  "Demo: iris species (example files)" = "versicolor",
+  "Dates (15DEC2026 or 2026-12-15)"    = "[0-9]{2}[A-Z]{3}[0-9]{4}|[0-9]{4}-[0-9]{2}-[0-9]{2}",
+  "Program or source path"             = "Program:|Source:",
+  "Page numbering"                     = "Page [0-9]+ of [0-9]+"
+)
+
+vrf_omit_input <- function(input_id) {
+  shiny::selectizeInput(
+    input_id,
+    "Omit rows with text (regex)",
+    choices  = omit_presets,
+    selected = "versicolor",
+    multiple = TRUE,
+    options  = list(create = TRUE, placeholder = "Select or type text to omit")
+  )
+}
+
+collapse_omit <- function(x) {
+  if (is.null(x) || length(x) == 0) {
+    return("")
+  }
+
+  paste(x, collapse = "|")
+}
+
+# file name pattern choices based on the file extensions in the two folders
+file_pattern_choices <- function(folder1, folder2) {
+  files <- c(list.files(folder1), list.files(folder2))
+  exts  <- sort(unique(tools::file_ext(files)))
+  exts  <- exts[exts != ""]
+
+  c(
+    "All files" = "",
+    stats::setNames(paste0("\\.", exts, "$"), paste0("*.", exts))
+  )
+}
+
 vrf_folder_input <- function(input_id, label, value = "", ...) {
   label_class  <- "control-label"
   input_class  <- "shiny-input-text form-control"
@@ -124,15 +164,14 @@ search_container <- function() {
               ),
             ),
             shiny::column(6,
-              shiny::textInput(
-                "omit_rows",
-                "Omit rows with text",
-                "versicolor"
-              ),
+              vrf_omit_input("omit_rows"),
 
-              shiny::textInput(
+              shiny::selectizeInput(
                 "file_name_pattern",
-                "File Name Pattern"
+                "File Name Pattern",
+                choices  = NULL,
+                multiple = FALSE,
+                options  = list(create = TRUE, placeholder = "All files")
               ),
             ),
           ),
@@ -153,11 +192,7 @@ search_container <- function() {
               ),
             ),
             shiny::column(6,
-              shiny::textInput(
-                "omit_file_rows",
-                "Omit rows with text",
-                "versicolor"
-              ),
+              vrf_omit_input("omit_file_rows"),
             ),
           ),
         ),
@@ -466,6 +501,15 @@ server <- function(input, output, session) {
 
   do.call(shinyFiles::shinyFileChoose, c(list(input, "file1_select"), params))
   do.call(shinyFiles::shinyFileChoose, c(list(input, "file2_select"), params))
+
+  shiny::observeEvent(list(input$folder1, input$folder2), {
+    shiny::updateSelectizeInput(
+      session,
+      "file_name_pattern",
+      choices  = file_pattern_choices(input$folder1, input$folder2),
+      selected = shiny::isolate(input$file_name_pattern)
+    )
+  })
 
   default1 <- paste0(
     "Select the compared file folders and execute the summary",
@@ -896,7 +940,7 @@ server <- function(input, output, session) {
 
 list_files <- function(input, summary_text, current_omit_rv) {
   if (input$compare_tabs == "tabs_folder") {
-    current_omit_rv(input$omit_rows)
+    current_omit_rv(collapse_omit(input$omit_rows))
 
     if (file.exists(input$folder1) && file.exists(input$folder2)) {
       set_visibility("comparison_comments_container", FALSE)
@@ -917,7 +961,7 @@ list_files <- function(input, summary_text, current_omit_rv) {
       NULL
     }
   } else {
-    current_omit_rv(input$omit_file_rows)
+    current_omit_rv(collapse_omit(input$omit_file_rows))
 
     if (file.exists(input$file1) && file.exists(input$file2)) {
       set_visibility("comparison_comments_container", FALSE)
