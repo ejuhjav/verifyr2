@@ -49,6 +49,43 @@ collapse_patterns <- function(x) {
   paste(x, collapse = "|")
 }
 
+# file pair choices for the "Files to compare" checklist; files that exist in
+# only one of the folders are highlighted so that the user can see the gap
+file_pair_choices <- function(folder1, folder2, pattern) {
+  files <- verifyr2::list_folder_files(folder1, folder2, pattern)
+
+  if (is.null(files) || nrow(files) == 0) {
+    return(list(names = list(), values = character(0)))
+  }
+
+  values <- pair_names(files)
+  labels <- lapply(seq_along(values), function(i) {
+    if (is.na(files$file2[i])) {
+      file_only_label(values[i], "folder 1 only")
+    } else if (is.na(files$file1[i])) {
+      file_only_label(values[i], "folder 2 only")
+    } else {
+      values[i]
+    }
+  })
+
+  list(names = labels, values = values)
+}
+
+file_only_label <- function(name, text) {
+  shiny::span(
+    style = paste(
+      "background-color: #fff3cd; color: #856404;",
+      "padding: 0 4px; border-radius: 3px;"
+    ),
+    paste0(name, " (", text, ")")
+  )
+}
+
+pair_names <- function(files) {
+  basename(dplyr::coalesce(files$file1, files$file2))
+}
+
 # file name pattern choices from the file extensions in the two folders;
 # multiple selections are combined with "|"
 file_pattern_choices <- function(folder1, folder2) {
@@ -170,6 +207,25 @@ search_container <- function() {
                 choices  = NULL,
                 multiple = TRUE,
                 options  = list(create = TRUE, placeholder = "All files")
+              ),
+            ),
+          ),
+          shiny::fluidRow(
+            shiny::column(12,
+              shiny::tags$label(class = "control-label", "Files to compare"),
+              shiny::div(
+                shiny::actionLink("files_select_all", "Select all"),
+                " | ",
+                shiny::actionLink("files_clear", "Clear")
+              ),
+              shiny::div(
+                style = "max-height: 160px; overflow-y: auto;",
+                shiny::checkboxGroupInput(
+                  "files_selected",
+                  label    = NULL,
+                  choices  = character(0),
+                  inline   = TRUE
+                )
               ),
             ),
           ),
@@ -506,6 +562,40 @@ server <- function(input, output, session) {
       "file_name_pattern",
       choices  = file_pattern_choices(input$folder1, input$folder2),
       selected = shiny::isolate(input$file_name_pattern)
+    )
+  })
+
+  file_pairs <- shiny::reactive({
+    file_pair_choices(
+      input$folder1,
+      input$folder2,
+      collapse_patterns(input$file_name_pattern)
+    )
+  })
+
+  # all files are selected by default whenever the folders or pattern change
+  shiny::observe({
+    choices <- file_pairs()
+    shiny::updateCheckboxGroupInput(
+      session, "files_selected",
+      choiceNames  = choices$names,
+      choiceValues = choices$values,
+      selected     = choices$values,
+      inline       = TRUE
+    )
+  })
+
+  shiny::observeEvent(input$files_select_all, {
+    shiny::updateCheckboxGroupInput(
+      session, "files_selected",
+      selected = file_pairs()$values
+    )
+  })
+
+  shiny::observeEvent(input$files_clear, {
+    shiny::updateCheckboxGroupInput(
+      session, "files_selected",
+      selected = character(0)
     )
   })
 
@@ -946,11 +1036,20 @@ list_files <- function(input, summary_text, current_omit_rv) {
       shinyjs::runjs("$('#download_html').css('display', 'inline-block');")
       set_reactive_text(summary_text, "")
 
-      verifyr2::list_folder_files(
+      files <- verifyr2::list_folder_files(
         input$folder1,
         input$folder2,
         collapse_patterns(input$file_name_pattern)
       )
+
+      files <- files[pair_names(files) %in% input$files_selected, ]
+
+      if (nrow(files) == 0) {
+        set_reactive_text(summary_text, "No files selected for comparison")
+        return(NULL)
+      }
+
+      files
     } else {
       set_reactive_text(
         summary_text,
