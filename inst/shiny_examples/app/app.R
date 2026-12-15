@@ -61,24 +61,27 @@ file_pair_choices <- function(folder1, folder2, pattern) {
   values <- pair_names(files)
   labels <- lapply(seq_along(values), function(i) {
     if (is.na(files$file2[i])) {
-      file_only_label(values[i], "folder 1 only")
+      file_item_label(values[i], "only1")
     } else if (is.na(files$file1[i])) {
-      file_only_label(values[i], "folder 2 only")
+      file_item_label(values[i], "only2")
     } else {
-      values[i]
+      file_item_label(values[i])
     }
   })
 
   list(names = labels, values = values)
 }
 
-file_only_label <- function(name, text) {
+file_item_label <- function(name, only = NULL) {
+  ext <- tools::file_ext(name)
+
   shiny::span(
-    style = paste(
-      "background-color: #fff3cd; color: #856404;",
-      "padding: 0 4px; border-radius: 3px;"
-    ),
-    paste0(name, " (", text, ")")
+    class = paste("vrf-file", if (!is.null(only)) paste0("vrf-", only)),
+    title = name,
+    shiny::span(class = "vrf-file-name", name),
+    if (ext != "") shiny::span(class = "vrf-file-ext", ext),
+    if (identical(only, "only1")) shiny::span(class = "vrf-file-tag", "folder 1 only"),
+    if (identical(only, "only2")) shiny::span(class = "vrf-file-tag", "folder 2 only")
   )
 }
 
@@ -212,21 +215,33 @@ search_container <- function() {
           ),
           shiny::fluidRow(
             shiny::column(12,
-              shiny::tags$label(class = "control-label", "Files to compare"),
-              shiny::div(
-                shiny::actionLink("files_select_all", "Select all"),
-                " | ",
-                shiny::actionLink("files_clear", "Clear")
-              ),
-              shiny::div(
-                style = "max-height: 160px; overflow-y: auto;",
-                shiny::checkboxGroupInput(
-                  "files_selected",
-                  label    = NULL,
-                  choices  = character(0),
-                  inline   = TRUE
+              shiny::div(class = "vrf-files-panel",
+                shiny::div(class = "vrf-files-header",
+                  shiny::span(class = "vrf-files-title", "Files to compare"),
+                  shiny::uiOutput("files_count", inline = TRUE),
+                  shiny::span(class = "vrf-files-legend",
+                    shiny::span(class = "vrf-legend vrf-only1", "folder 1 only"),
+                    shiny::span(class = "vrf-legend vrf-only2", "folder 2 only")
+                  ),
+                  shiny::span(class = "vrf-files-actions",
+                    shiny::actionButton(
+                      "files_select_all", "Select all",
+                      class = "btn-xs btn-default"
+                    ),
+                    shiny::actionButton(
+                      "files_clear", "Clear",
+                      class = "btn-xs btn-default"
+                    )
+                  )
+                ),
+                shiny::div(class = "vrf-files-body",
+                  shiny::checkboxGroupInput(
+                    "files_selected",
+                    label   = NULL,
+                    choices = character(0)
+                  )
                 )
-              ),
+              )
             ),
           ),
         ),
@@ -580,8 +595,17 @@ server <- function(input, output, session) {
       session, "files_selected",
       choiceNames  = choices$names,
       choiceValues = choices$values,
-      selected     = choices$values,
-      inline       = TRUE
+      selected     = choices$values
+    )
+  })
+
+  output$files_count <- shiny::renderUI({
+    total    <- length(file_pairs()$values)
+    selected <- length(input$files_selected)
+
+    shiny::span(
+      class = paste("vrf-files-count", if (selected == 0) "vrf-none"),
+      paste(selected, "of", total, "selected")
     )
   })
 
