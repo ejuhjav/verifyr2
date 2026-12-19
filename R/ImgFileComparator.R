@@ -344,14 +344,9 @@ image_text_lines <- function(raw) {
   image <- magick::image_convert(image, colorspace = "gray")
   image <- magick::image_resize(image, "200%")
 
-  text <- image_ocr_text(image)
+  text <- magick::image_ocr(image)
 
   clean_ocr_lines(strsplit(text, "\n", fixed = TRUE)[[1]])
-}
-
-# Run OCR on a magick image (separate function so that it can be mocked).
-image_ocr_text <- function(image) {
-  magick::image_ocr(image)
 }
 
 # Clean OCR text lines so that the comparison focuses on the readable text and

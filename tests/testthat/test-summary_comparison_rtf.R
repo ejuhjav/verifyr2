@@ -454,23 +454,13 @@ test_that(paste(
 # Embedded image text comparison (generic.images_text option)
 ################################################################################
 
-test_that(paste(
-  "Returns image text differences for changed embedded images",
-  "when image text comparison is enabled"
-), {
-  file1 <- testthat::test_path(base, "base_with_image.rtf")
-  file2 <- testthat::test_path(base, "changes_one_row_content_one_image.rtf")
+# These tests run the real OCR library on example figures (no mocking).
+test_that("Returns image text differences when the text in an image changes", {
+  skip_if_not_installed("magick")
+  skip_if_not_installed("tesseract")
 
-  first_image <- NULL
-
-  # mock OCR so that the test does not depend on tesseract being installed
-  local_mocked_bindings(
-    check_tesseract_available = function() TRUE,
-    image_text_lines = function(raw) {
-      if (is.null(first_image)) first_image <<- raw
-      if (identical(raw, first_image)) "Median 12.3" else "Median 12.9"
-    }
-  )
+  file1 <- testthat::test_path(base, "image_text_base.rtf")
+  file2 <- testthat::test_path(base, "image_text_changed.rtf")
 
   config_local <- Config$new(FALSE)
   config_local$set("generic.images_text", "yes")
@@ -479,15 +469,50 @@ test_that(paste(
   result     <- comparator$vrf_summary(config = config_local)
 
   expect_equal(result, paste(
-    "File content has changes in 1 place(s).",
+    "No differences.",
     "1/1 embedded images have differences.",
     "1/1 embedded images have text differences."
   ))
+})
 
-  details <- comparator$vrf_details(config = config_local)
-  image   <- as.character(details[[length(details)]]$contents)
+test_that("Returns no image text differences when only the colour changes", {
+  skip_if_not_installed("magick")
+  skip_if_not_installed("tesseract")
 
-  expect_true(grepl("Image text differences:", image, fixed = TRUE))
+  file1 <- testthat::test_path(base, "image_text_base.rtf")
+  file2 <- testthat::test_path(base, "image_text_same_new_colour.rtf")
+
+  config_local <- Config$new(FALSE)
+  config_local$set("generic.images_text", "yes")
+
+  comparator <- create_comparator(file1, file2)
+  result     <- comparator$vrf_summary(config = config_local)
+
+  expect_equal(result, paste(
+    "No differences.",
+    "1/1 embedded images have differences.",
+    "0/1 embedded images have text differences."
+  ))
+})
+
+test_that("Image text rows matching the omit pattern are ignored", {
+  skip_if_not_installed("magick")
+  skip_if_not_installed("tesseract")
+
+  file1 <- testthat::test_path(base, "image_text_base.rtf")
+  file2 <- testthat::test_path(base, "image_text_changed.rtf")
+
+  config_local <- Config$new(FALSE)
+  config_local$set("generic.images_text", "yes")
+
+  comparator <- create_comparator(file1, file2)
+  result     <- comparator$vrf_summary(config = config_local, omit = "Median")
+
+  expect_equal(result, paste(
+    "No differences.",
+    "1/1 embedded images have differences.",
+    "0/1 embedded images have text differences."
+  ))
 })
 
 test_that(paste(
