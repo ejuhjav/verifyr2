@@ -92,10 +92,10 @@ file_item_label <- function(name, only = NULL) {
     shiny::span(class = "vrf-file-name", name),
     if (ext != "") shiny::span(class = "vrf-file-ext", ext),
     if (identical(only, "only1")) {
-      shiny::span(class = "vrf-file-tag", "folder 1 only")
+      shiny::span(class = "vrf-file-tag", "only in folder 1")
     },
     if (identical(only, "only2")) {
-      shiny::span(class = "vrf-file-tag", "folder 2 only")
+      shiny::span(class = "vrf-file-tag", "only in folder 2")
     }
   )
 }
@@ -651,9 +651,9 @@ server <- function(input, output, session) {
     pairs <- file_pairs()
 
     shiny::span(class = "vrf-files-legend",
-      shiny::span(class = "vrf-files-legend-label", "Show only:"),
-      files_filter_button("only1", "Folder 1 only", pairs$only1),
-      files_filter_button("only2", "Folder 2 only", pairs$only2)
+      shiny::span(class = "vrf-files-legend-label", "Filter:"),
+      files_filter_button("only1", "Only in folder 1", pairs$only1),
+      files_filter_button("only2", "Only in folder 2", pairs$only2)
     )
   })
 
