@@ -123,37 +123,50 @@ div.diffobj-container.light.rgb span.diffobj-word.ignore span.diffobj-word-highl
 
 .vrf-files-count {
   font-size: 12px;
-  color: #31708f;
-  background-color: #e8f1f8;
-  border-radius: 10px;
-  padding: 2px 10px;
+  color: #777;
 }
 
 .vrf-files-count.vrf-none {
   color: #a94442;
-  background-color: #f9e6e6;
 }
 
 .vrf-files-legend {
   display: flex;
-  gap: 8px;
-  font-size: 11px;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.vrf-files-legend-label {
+  color: #777;
 }
 
 .vrf-legend {
-  border: 1px solid transparent;
-  border-radius: 10px;
-  padding: 2px 10px;
-  cursor: pointer;
+  padding: 3px 10px;
 }
 
-.vrf-legend:hover {
-  border-color: currentColor;
+.vrf-legend.active,
+.vrf-legend.active:hover,
+.vrf-legend.active:focus {
+  background-color: #337ab7;
+  border-color: #2e6da4;
+  color: #fff;
 }
 
-.vrf-legend.active {
-  border-color: currentColor;
-  font-weight: 600;
+.vrf-legend-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+
+.vrf-dot-only1 {
+  background-color: #f0ad4e;
+}
+
+.vrf-dot-only2 {
+  background-color: #5bc0de;
 }
 
 .vrf-files-search {

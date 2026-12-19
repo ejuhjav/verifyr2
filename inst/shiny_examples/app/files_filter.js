@@ -23,7 +23,8 @@ $(function () {
     });
 
     $(".vrf-legend").each(function () {
-      $(this).toggleClass("active", $(this).data("filter") === filter);
+      var active = $(this).data("filter") === filter;
+      $(this).toggleClass("active", active).attr("aria-pressed", active);
     });
 
     var note = $(".vrf-files-filter-note");

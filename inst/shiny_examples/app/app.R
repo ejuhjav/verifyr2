@@ -22,17 +22,19 @@ if (isTRUE(debug)) {
 # ==============================================================================
 
 # preset options for the omit rows input; users can also type their own
-# regular expressions. multiple selections are combined with "|".
+# regular expressions. multiple selections are combined with "|". the presets
+# are kept few, domain neutral and specific enough to not match actual data.
 omit_presets <- c(
-  "Demo: iris species (example files)" = "versicolor",
-  "Dates (15DEC2026 or 2026-12-15)"    = paste0(
-    "[0-9]{2}[A-Z]{3}[0-9]{4}|",
-    "[0-9]{4}-[0-9]{2}-[0-9]{2}"
-  ),
-  "Run time (14:27 or 14:27:05)"       = "[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?",
-  "Program or source path"             = "Program:|Source:",
-  "Page numbering"                     = "Page [0-9]+ of [0-9]+"
+  "example files: iris species" = "versicolor",
+  "page numbering"              = "Page [0-9]+ of [0-9]+",
+  "date with time"              = paste0(
+    "[0-9]{4}-[0-9]{2}-[0-9]{2}[ T]",
+    "[0-9]{2}:[0-9]{2}"
+  )
 )
+
+# show the regular expression itself together with the short description
+names(omit_presets) <- paste0(omit_presets, " (", names(omit_presets), ")")
 
 vrf_omit_input <- function(input_id) {
   shiny::selectizeInput(
@@ -95,6 +97,19 @@ file_item_label <- function(name, only = NULL) {
     if (identical(only, "only2")) {
       shiny::span(class = "vrf-file-tag", "folder 2 only")
     }
+  )
+}
+
+# toggle button for filtering the "Files to compare" checklist
+files_filter_button <- function(only, label, count) {
+  shiny::tags$button(
+    type           = "button",
+    class          = "btn btn-xs btn-default vrf-legend",
+    title          = "Click to show only these files, click again to show all",
+    `data-filter`  = paste0("vrf-", only),
+    `aria-pressed` = "false",
+    shiny::span(class = paste0("vrf-legend-dot vrf-dot-", only)),
+    paste0(label, " (", count, ")")
   )
 }
 
@@ -630,21 +645,15 @@ server <- function(input, output, session) {
     )
   })
 
-  # the folder only chips also work as filters (see files_filter.js)
+  # buttons for showing only the files missing from the other folder (see
+  # files_filter.js)
   output$files_legend <- shiny::renderUI({
     pairs <- file_pairs()
 
     shiny::span(class = "vrf-files-legend",
-      shiny::tags$button(
-        type = "button", class = "vrf-legend vrf-only1",
-        `data-filter` = "vrf-only1", title = "Show only these files",
-        paste0("folder 1 only (", pairs$only1, ")")
-      ),
-      shiny::tags$button(
-        type = "button", class = "vrf-legend vrf-only2",
-        `data-filter` = "vrf-only2", title = "Show only these files",
-        paste0("folder 2 only (", pairs$only2, ")")
-      )
+      shiny::span(class = "vrf-files-legend-label", "Show only:"),
+      files_filter_button("only1", "Folder 1 only", pairs$only1),
+      files_filter_button("only2", "Folder 2 only", pairs$only2)
     )
   })
 
