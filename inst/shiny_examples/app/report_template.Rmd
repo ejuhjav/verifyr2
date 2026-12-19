@@ -20,8 +20,22 @@ knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 dt         <- params$dt
 omit_val   <- params$omit_val
 version    <- params$version
+# A file only matches when no part of the summary reports a difference. The
+# summary can combine several sentences (e.g. "No differences. 1/1 embedded
+# images have differences."), so checking for "No differences" alone would
+# report changed figures as matches.
+is_match <- function(result) {
+  difference <- paste(
+    "have (text )?differences", "changes in",
+    "[Dd]ifferent", "failed", "Error", "not available",
+    sep = "|"
+  )
+
+  grepl("No differences", result) && !grepl(difference, result)
+}
+
 n_total    <- nrow(dt)
-n_match    <- sum(grepl("No differences", dt$comparison))
+n_match    <- sum(vapply(dt$comparison, is_match, logical(1)))
 n_mismatch <- n_total - n_match
 gh_link    <- "https://github.com/ejuhjav/verifyr2"
 
@@ -34,7 +48,7 @@ opts$set("details.mode", "summary")
 opts$set("generic.level", "word")
 
 for (i in seq_len(n_total)) {
-  if (grepl("No differences", dt$comparison[i])) next
+  if (is_match(dt$comparison[i])) next
 
   comparator <- verifyr2::create_comparator(dt$file1[i], dt$file2[i])
 
@@ -169,7 +183,7 @@ htmltools::tags$table(
 
 ```{r summary_table}
 status_badge <- function(comparison_result) {
-  if (grepl("No differences", comparison_result)) {
+  if (is_match(comparison_result)) {
     htmltools::tags$span(
       class = "status-badge badge-match",
       "Match"
@@ -241,7 +255,7 @@ detail_sections <- lapply(seq_len(nrow(dt)), function(i) {
   result  <- dt$comparison[i]
   comment <- dt$comments_details[i]
 
-  is_pass <- grepl("No differences", result)
+  is_pass <- is_match(result)
 
   section_class <- if (is_pass) "file-match" else "file-mismatch"
   badge_class   <- if (is_pass) "badge-match" else "badge-mismatch"
