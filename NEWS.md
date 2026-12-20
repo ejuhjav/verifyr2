@@ -1,8 +1,6 @@
 # verifyr2 (development version)
 
 ## Improvements
-- Add option to include RTF page header and footer text in the comparison.
-- Add optional OCR based text comparison for changed images (requires `tesseract`).
 - Leave out office lock files (`~$...`, `.~lock....`) from folder comparisons.
 - Improve summary comparison to return explicit match status as boolean in addition to the comparison message.
 
