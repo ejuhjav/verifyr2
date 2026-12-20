@@ -6,9 +6,6 @@
 
 ## Bug fixes
 - Fix `object 'result' not found` error in `vrf_summary()` and `vrf_details()` when reading file contents fails; the error message is now returned as the comparison result.
-- Fix html report stating that files are identical when they have differences that are not compared (e.g. omitted rows).
-- Fix html report details ignoring the options that are applied but not saved.
-- Fix html report showing the file name as `NA` for files available only in the second folder.
 - Fix row numbering for single line differences in details comparison.
 - Fix match/mismatch labeling logic in the html report template.
 
