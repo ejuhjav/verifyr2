@@ -10,6 +10,8 @@ params:
   dt:       NULL
   # Optional string pattern used to omit rows from comparisons
   omit_val: NULL
+  # Optional configuration used for the comparison (default saved configuration)
+  config:   NULL
   # Used verifyr2 library version
   version:  NULL
 ---
@@ -65,8 +67,13 @@ gh_link    <- "https://github.com/ejuhjav/verifyr2"
 # Pre-render all FAIL diffs
 diff_results <- vector("list", n_total)
 
-# Initialise config once outside the loop
-opts <- verifyr2::Config$new()
+# Use the same options as in the summary comparison. The configuration is cloned
+# so that the changes below do not affect the configuration of the app.
+opts <- if (is.null(params$config)) {
+  verifyr2::Config$new()
+} else {
+  params$config$clone()
+}
 opts$set("details.mode", "summary")
 opts$set("generic.level", "word")
 
