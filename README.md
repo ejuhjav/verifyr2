@@ -39,6 +39,9 @@ Following additional libraries can be installed to extend the provided compariso
 >
 > # pdf comparison functionality
 > install.packages("pdftools")
+>
+> # text (OCR) comparison for images
+> install.packages("tesseract")
 ```
 
 ## Shiny app usage
@@ -80,6 +83,12 @@ PDF comparison features - reading PDF file contents as text for details comparis
 additional `pdftools` library to be installed. This is defined as an optional requirement for the
 `verifyr2` package due to the additional OS level requirements of the package. For more details on
 the package installation, see [pdftools package](https://github.com/ropensci/pdftools).
+
+Image text comparison - reading the text inside changed images with OCR and showing the text
+differences - requires additional `tesseract` library to be installed (in addition to `magick`). The
+feature is disabled by default and can be enabled with the "Compare text in images (OCR)" option.
+OCR can misread small or stylised text, so the image highlight remains the primary check. For more
+details on the package installation, see [tesseract package](https://github.com/ropensci/tesseract).
 
 Office lock files (`~$name.rtf`, `.~lock.name.rtf#`) are left out from folder comparisons.
 

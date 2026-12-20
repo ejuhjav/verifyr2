@@ -156,6 +156,30 @@ test_that(paste(
 })
 
 ################################################################################
+# Embedded image text comparison (generic.images_text option)
+################################################################################
+
+test_that("Returns the text difference for a changed embedded image", {
+  file1 <- testthat::test_path(base, "image_text_base.rtf")
+  file2 <- testthat::test_path(base, "image_text_changed.rtf")
+
+  config_local <- Config$new(FALSE)
+  config_local$set("generic.images_text", "yes")
+
+  comparator <- create_comparator(file1, file2)
+  result     <- comparator$vrf_details(config = config_local)
+  expect_length(result, 2)
+
+  img_result <- result[[2]]
+  expect_equal(img_result$type, "image")
+
+  contents <- as.character(img_result$contents)
+  expect_match(contents, "Image text differences:", fixed = TRUE)
+  expect_match(contents, "12.3", fixed = TRUE)
+  expect_match(contents, "12.9", fixed = TRUE)
+})
+
+################################################################################
 # Error handling
 ################################################################################
 

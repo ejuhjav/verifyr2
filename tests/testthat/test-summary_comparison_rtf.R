@@ -362,6 +362,77 @@ test_that(paste(
 })
 
 ################################################################################
+# Header and footer comparison (rtf.header_footer option)
+################################################################################
+
+test_that(paste(
+  "Returns differences for files with a different row in footer",
+  "when header and footer comparison is enabled"
+), {
+  file1 <- testthat::test_path(base, "base.rtf")
+  file2 <- testthat::test_path(base, "changes_one_row_footer.rtf")
+
+  config_local <- Config$new(FALSE)
+  config_local$set("rtf.header_footer", "yes")
+
+  comparator <- create_comparator(file1, file2)
+  result     <- comparator$vrf_summary(config = config_local)
+
+  expect_false(result$match)
+  expect_equal(result$message, "Different number of lines in compared content.")
+})
+
+test_that(paste(
+  "Returns 'No differences.' for footer changes that match the omit",
+  "pattern when header and footer comparison is enabled"
+), {
+  file1 <- testthat::test_path(base, "base.rtf")
+  file2 <- testthat::test_path(base, "changes_one_row_footer.rtf")
+
+  config_local <- Config$new(FALSE)
+  config_local$set("rtf.header_footer", "yes")
+
+  comparator <- create_comparator(file1, file2)
+  result     <- comparator$vrf_summary(
+    config = config_local,
+    omit   = "generated"
+  )
+
+  expect_true(result$match)
+  expect_equal(result$message, "No differences.")
+})
+
+test_that(paste(
+  "Returns 'No differences.' for identical files",
+  "when header and footer comparison is enabled"
+), {
+  file1 <- testthat::test_path(base, "base.rtf")
+  file2 <- testthat::test_path(base, "copy.rtf")
+
+  config_local <- Config$new(FALSE)
+  config_local$set("rtf.header_footer", "yes")
+
+  comparator <- create_comparator(file1, file2)
+  result     <- comparator$vrf_summary(config = config_local)
+
+  expect_true(result$match)
+  expect_equal(result$message, "No differences.")
+})
+
+test_that("Header and footer text is extracted from the raw RTF", {
+  file <- testthat::test_path(base, "base.rtf")
+
+  comparator <- create_comparator(file, file)
+  result     <- comparator$vrf_header_footer(file)
+
+  expect_equal(result$header, "Page  of")
+  expect_equal(result$footer, c(
+    "Test RTF file generated 2024-02-06",
+    "For verifyr2 testing purposes"
+  ))
+})
+
+################################################################################
 # Error handling
 ################################################################################
 
@@ -386,4 +457,138 @@ test_that(paste(
 
   expect_false(result$match)
   expect_equal(result$message, "Error reading file contents: test failure")
+})
+
+################################################################################
+# Embedded image text comparison (generic.images_text option)
+################################################################################
+
+# These tests run the real OCR library on example figures (no mocking).
+test_that("Returns image text differences when the text in an image changes", {
+  file1 <- testthat::test_path(base, "image_text_base.rtf")
+  file2 <- testthat::test_path(base, "image_text_changed.rtf")
+
+  config_local <- Config$new(FALSE)
+  config_local$set("generic.images_text", "yes")
+
+  comparator <- create_comparator(file1, file2)
+  result     <- comparator$vrf_summary(config = config_local)
+
+  expect_false(result$match)
+  expect_equal(result$message, paste(
+    "No differences.",
+    "1/1 embedded images have differences.",
+    "1/1 embedded images have text differences."
+  ))
+})
+
+test_that("Returns no image text differences when only the colour changes", {
+  file1 <- testthat::test_path(base, "image_text_base.rtf")
+  file2 <- testthat::test_path(base, "image_text_same_new_colour.rtf")
+
+  config_local <- Config$new(FALSE)
+  config_local$set("generic.images_text", "yes")
+
+  comparator <- create_comparator(file1, file2)
+  result     <- comparator$vrf_summary(config = config_local)
+
+  expect_false(result$match)
+  expect_equal(result$message, paste(
+    "No differences.",
+    "1/1 embedded images have differences.",
+    "0/1 embedded images have text differences."
+  ))
+})
+
+test_that("Image text rows matching the omit pattern are ignored", {
+  file1 <- testthat::test_path(base, "image_text_base.rtf")
+  file2 <- testthat::test_path(base, "image_text_changed.rtf")
+
+  config_local <- Config$new(FALSE)
+  config_local$set("generic.images_text", "yes")
+
+  comparator <- create_comparator(file1, file2)
+  result     <- comparator$vrf_summary(config = config_local, omit = "Average")
+
+  expect_false(result$match)
+  expect_equal(result$message, paste(
+    "No differences.",
+    "1/1 embedded images have differences.",
+    "0/1 embedded images have text differences."
+  ))
+})
+
+test_that(paste(
+  "Does not compare image text when image text comparison is disabled"
+), {
+  file1 <- testthat::test_path(base, "base_with_image.rtf")
+  file2 <- testthat::test_path(base, "changes_one_row_content_one_image.rtf")
+
+  comparator <- create_comparator(file1, file2)
+  result     <- comparator$vrf_summary(config = config)
+
+  expect_false(result$match)
+  expect_equal(result$message, paste(
+    "File content has changes in 1 place(s).",
+    "1/1 embedded images have differences."
+  ))
+})
+
+test_that("Image text comparison is not done without tesseract", {
+  file1 <- testthat::test_path(base, "base_with_image.rtf")
+  file2 <- testthat::test_path(base, "changes_one_row_content_one_image.rtf")
+
+  local_mocked_bindings(
+    check_tesseract_available = function() FALSE
+  )
+
+  config_local <- Config$new(FALSE)
+  expect_equal(config_local$get("generic.images_text"), "no")
+  schema_item <- config_local$get_schema_item("generic.images_text")
+  expect_equal(schema_item$options, "no")
+
+  # even if set explicitly, OCR is skipped when tesseract is not available
+  config_local$set("generic.images_text", "yes")
+
+  comparator <- create_comparator(file1, file2)
+  result     <- comparator$vrf_summary(config = config_local)
+
+  expect_false(result$match)
+  expect_equal(result$message, paste(
+    "File content has changes in 1 place(s).",
+    "1/1 embedded images have differences."
+  ))
+})
+
+test_that("OCR text lines are cleaned from graphical symbols", {
+  lines <- c(
+    "—— Group A (average 26.1)",
+    "■ Group B",
+    "Result 0.0021",
+    "T T T T T T T",
+    "5 10 15 20 25 30 35",
+    "Difference −1.5 (−2.0, 1.2)",
+    "x ≤ 0.001",
+    "",
+    "n = 104"
+  )
+
+  expect_equal(clean_ocr_lines(lines), c(
+    "Group A (average 26.1)",
+    "Group B",
+    "Result 0.0021",
+    "5 10 15 20 25 30 35",
+    "Difference -1.5 (-2.0, 1.2)",
+    "x <= 0.001",
+    "n = 104"
+  ))
+})
+
+test_that("OCR text cleaning keeps letters, numbers and symbols", {
+  lines <- c(
+    "Volume 10l", "Port IO5", "Code 5O2", "Cost $10", "Cost €10", "Angle 20°",
+    "5 ± 2", "file_name", "Ready?"
+  )
+
+  expect_equal(clean_ocr_lines(lines), lines)
 })
