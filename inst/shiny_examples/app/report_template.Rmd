@@ -34,6 +34,29 @@ is_match <- function(result) {
   grepl("No differences", result) && !grepl(difference, result)
 }
 
+# Name of the compared file; the file can be missing from one of the folders.
+file_name <- function(file1, file2) {
+  basename(if (is.na(file1)) file2 else file1)
+}
+
+# A match only means that there are no differences in the compared content. The
+# files can still differ e.g. in the omitted rows, so they are only reported as
+# identical when the file contents are exactly the same.
+match_message <- function(file1, file2, omit) {
+  if (identical(unname(tools::md5sum(file1)), unname(tools::md5sum(file2)))) {
+    return("Files are identical.")
+  }
+
+  message <- paste(
+    "No differences in the compared content,",
+    "but files are not identical."
+  )
+  if (!is.null(omit) && nzchar(omit)) {
+    message <- paste(message, "Rows matching the omit pattern are ignored.")
+  }
+  message
+}
+
 n_total    <- nrow(dt)
 n_match    <- sum(vapply(dt$comparison, is_match, logical(1)))
 n_mismatch <- n_total - n_match
@@ -202,7 +225,7 @@ rows <- lapply(seq_len(nrow(dt)), function(i) {
     htmltools::tags$td(
       htmltools::tags$a(
         href = paste0("#detail-", i),
-        basename(dt$file1[i])
+        file_name(dt$file1[i], dt$file2[i])
       )
     ),
     # Result
@@ -278,7 +301,7 @@ detail_sections <- lapply(seq_len(nrow(dt)), function(i) {
 
     htmltools::tags$span(
       class = "file-name",
-      htmltools::tags$strong(basename(file1)),
+      htmltools::tags$strong(file_name(file1, file2)),
       " [",
       htmltools::tags$a(href = "#header", "back to top"),
       "]"
@@ -296,12 +319,12 @@ detail_sections <- lapply(seq_len(nrow(dt)), function(i) {
 
     htmltools::tags$span(class = "path-label", "Base"),
     htmltools::tags$br(),
-    file1,
+    if (is.na(file1)) "File not available" else file1,
     htmltools::tags$br(),
 
     htmltools::tags$span(class = "path-label", "Compare"),
     htmltools::tags$br(),
-    file2
+    if (is.na(file2)) "File not available" else file2
   )
 
   # ---- Result block ----
@@ -316,7 +339,7 @@ detail_sections <- lapply(seq_len(nrow(dt)), function(i) {
   diff_block <- if (is_pass) {
     htmltools::tags$div(
       class = "diff-output match-message",
-      htmltools::HTML("&#10003;&nbsp; Files are identical.")
+      "\u2713\u00a0 ", match_message(file1, file2, omit_val)
     )
   } else {
     htmltools::tags$div(
