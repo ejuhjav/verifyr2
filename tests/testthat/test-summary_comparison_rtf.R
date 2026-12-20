@@ -546,17 +546,17 @@ test_that("Image text comparison is not done without tesseract", {
   ))
 })
 
-test_that("OCR text lines are cleaned from symbols and misread numbers", {
+test_that("OCR text lines are cleaned from graphical symbols", {
   lines <- c(
     "—— Group A (average 26.1)",
     "■ Group B",
-    "Result 0.0O21",
+    "Result 0.0021",
     "T T T T T T T",
     "5 10 15 20 25 30 35",
     "Difference −1.5 (−2.0, 1.2)",
     "x ≤ 0.001",
     "",
-    "n = 1O4"
+    "n = 104"
   )
 
   expect_equal(clean_ocr_lines(lines), c(
@@ -570,9 +570,9 @@ test_that("OCR text lines are cleaned from symbols and misread numbers", {
   ))
 })
 
-test_that("OCR text cleaning keeps units, identifiers and symbols", {
+test_that("OCR text cleaning keeps letters, numbers and symbols", {
   lines <- c(
-    "Volume 10l", "Port IO5", "Cost $10", "Cost €10", "Angle 20°",
+    "Volume 10l", "Port IO5", "Code 5O2", "Cost $10", "Cost €10", "Angle 20°",
     "5 ± 2", "file_name", "Ready?"
   )
 

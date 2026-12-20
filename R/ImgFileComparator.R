@@ -354,7 +354,6 @@ image_text_lines <- function(raw) {
 # compared images:
 # - typographic symbols are mapped to plain ones (unicode minus to "-", "<=")
 # - graphical symbols (e.g. boxes and arrows read from shapes) are removed
-# - letters misread between digits are corrected (O to 0, l/I to 1)
 # - lines made only of single characters (e.g. "T T T") are dropped
 clean_ocr_lines <- function(lines) {
   lines <- enc2utf8(as.character(lines))
@@ -371,28 +370,11 @@ clean_ocr_lines <- function(lines) {
   # remove line-like symbols read from drawn lines at the start of a text line
   lines <- sub("^[\\s_~|=-]+(?=\\p{L})", "", lines, perl = TRUE)
 
-  # correct letters misread between digits, e.g. "0.O5" -> "0.05"
-  lines <- vapply(lines, fix_ocr_numbers, character(1), USE.NAMES = FALSE)
-
   lines <- trimws(gsub("\\s+", " ", lines, perl = TRUE))
 
   # drop empty lines and lines made only of single characters
   single <- grepl("^(\\S( \\S)*)?$", lines, perl = TRUE) & !grepl("\\d", lines)
   lines[!single]
-}
-
-# Correct O/o to 0 and l/I to 1 when the letters are between digits (decimal
-# separators allowed). Letters before or after a number are left as they are, so
-# units and identifiers such as "10l" or "IO5" are not changed.
-fix_ocr_numbers <- function(line) {
-  pattern <- "(?<=[0-9]|[0-9][.,])[OolI]+(?=[.,]?[0-9])"
-  matches <- gregexpr(pattern, line, perl = TRUE)
-
-  regmatches(line, matches) <- lapply(regmatches(line, matches), function(x) {
-    chartr("OolI", "0011", x)
-  })
-
-  line
 }
 
 # Remove the lines matching the omit pattern (if given).
