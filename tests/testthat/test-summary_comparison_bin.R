@@ -15,7 +15,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  expect_equal(result, "File(s) not available; unable to compare.")
+  expect_false(result$match)
+  expect_equal(result$message, "File(s) not available; unable to compare.")
 })
 
 test_that(paste(
@@ -28,7 +29,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  expect_equal(result, "File(s) not available; unable to compare.")
+  expect_false(result$match)
+  expect_equal(result$message, "File(s) not available; unable to compare.")
 })
 
 ################################################################################
@@ -44,7 +46,11 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  expect_equal(result, "No differences. No details comparison available.")
+  expect_true(result$match)
+  expect_equal(
+    result$message,
+    "No differences. No details comparison available."
+  )
 })
 
 test_that(paste(
@@ -57,7 +63,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  expect_equal(result, paste(
+  expect_false(result$match)
+  expect_equal(result$message, paste(
     "Different file sizes for compared files.",
     "No details comparison available."
   ))
@@ -73,7 +80,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  expect_equal(result, paste(
+  expect_false(result$match)
+  expect_equal(result$message, paste(
     "Different content in compared files.",
     "No details comparison available."
   ))

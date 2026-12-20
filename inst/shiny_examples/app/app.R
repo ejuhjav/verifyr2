@@ -801,7 +801,7 @@ server <- function(input, output, session) {
 
     options <- list(
       columnDefs = list(
-        list(visible = FALSE, targets = c("comments_details")),
+        list(visible = FALSE, targets = c("match", "comments_details")),
         list(orderable = FALSE, targets = c("process_button"))
       )
     )
@@ -964,6 +964,7 @@ server <- function(input, output, session) {
     dt_file_list <- tibble::tibble(files_sorted) |>
       dplyr::mutate(
         omitted = current_omit_rv(),
+        match = "",
         comparison = NA_character_,
         comments = "no",
         comments_details = "",
@@ -988,36 +989,41 @@ server <- function(input, output, session) {
       message = "Processing comparison summaries...",
       value = 0,
       {
+        n_rows <- nrow(dt_file_list)
+
+        results <- purrr::pmap(
+          .l = list(
+            file1     = dt_file_list$file1,
+            file2     = dt_file_list$file2,
+            omitted   = dt_file_list$omitted,
+            row_index = seq_len(n_rows)
+          ),
+          .f = function(file1, file2, omitted, row_index) {
+            shiny::setProgress(detail = file1)
+
+            # Process a single row
+            comparator <- get_comparator(
+              row_index,
+              file1,
+              file2,
+              comparators_rv
+            )
+
+            res <- comparator$vrf_summary(
+              omit   = omitted,
+              config = config
+            )
+
+            # Update progress
+            shiny::incProgress(1 / n_rows)
+            res
+          }
+        )
+
         dt_file_list <- dt_file_list |>
           dplyr::mutate(
-            comparison = purrr::pmap_chr(
-              .l = list(
-                file1     = dt_file_list$file1,
-                file2     = dt_file_list$file2,
-                omitted   = dt_file_list$omitted,
-                row_index = seq_along(dt_file_list$file1)
-              ),
-              .f = function(file1, file2, omitted, row_index) {
-                shiny::setProgress(detail = file1)
-
-                # Process a single row
-                comparator <- get_comparator(
-                  row_index,
-                  file1,
-                  file2,
-                  comparators_rv
-                )
-
-                result <- comparator$vrf_summary(
-                  omit   = omitted,
-                  config = config
-                )
-
-                # Update progress
-                shiny::incProgress(1 / nrow(dt_file_list))
-                result
-              }
-            )
+            match      = purrr::map_lgl(results, "match"),
+            comparison = purrr::map_chr(results, "message")
           )
       }
     )
