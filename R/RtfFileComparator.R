@@ -120,7 +120,7 @@ RtfFileComparator <- R6::R6Class(
     #' Method for getting the page header and footer text from an RTF file.
     #' striprtf skips the header and footer destinations entirely, so these
     #' groups are extracted from the raw RTF and converted separately.
-    #' Repeated identical lines (e.g. same titles for every section) are only
+    #' Repeated identical lines (e.g. the same header in every section) are only
     #' included once.
     #'
     #' @param file file for which to get the header and footer text

@@ -35,19 +35,17 @@ rtf_images_desc <- paste0(
 )
 
 generic_images_text_desc <- paste0(
-  "Option to define whether the text inside images (e.g. median, hazard ",
-  "ratio and p-value annotations in figures) should be read with OCR and ",
-  "compared as text when images differ. Requires the 'tesseract' package. ",
-  "OCR adds processing time per changed image and may misread small or ",
-  "stylised text, so the image highlight remains the primary check."
+  "Option to define whether the text inside images should be read with OCR ",
+  "and compared as text when images differ. OCR adds processing time per ",
+  "changed image and may misread small or stylised text, so the image ",
+  "highlight remains the primary check."
 )
 
 rtf_header_footer_desc <- paste0(
   "Option to define whether the RTF page header and footer text (e.g. ",
-  "titles, footnotes, program paths and run dates) should be included in ",
-  "the comparison. By default only the RTF body content is compared. When ",
-  "enabled, rows that are expected to differ, such as run dates, can be ",
-  "excluded with the omit rows option."
+  "titles and footnotes) should be included in the comparison. By default ",
+  "only the RTF body content is compared. When enabled, rows that are ",
+  "expected to differ can be excluded with the omit rows option."
 )
 
 pdf_details_desc <- paste0(

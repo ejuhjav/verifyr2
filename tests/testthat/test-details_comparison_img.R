@@ -104,23 +104,17 @@ test_that(paste(
 ################################################################################
 
 test_that("Text is read from an image with OCR", {
-  skip_if_not_installed("magick")
-  skip_if_not_installed("tesseract")
-
   file <- testthat::test_path(base, "text_base.png")
   raw  <- readBin(file, "raw", file.info(file)$size)
 
   expect_equal(image_text_lines(raw), c(
-    "Overall survival",
-    "Median 12.3 months",
-    "Number of patients 104"
+    "Example figure",
+    "Average 12.3 units",
+    "Number of items 104"
   ))
 })
 
 test_that("Returns the text difference when the text in an image changes", {
-  skip_if_not_installed("magick")
-  skip_if_not_installed("tesseract")
-
   file1 <- testthat::test_path(base, "text_base.png")
   file2 <- testthat::test_path(base, "text_changed.png")
 
@@ -138,9 +132,6 @@ test_that("Returns the text difference when the text in an image changes", {
 })
 
 test_that("Returns no text difference when only the image colour changes", {
-  skip_if_not_installed("magick")
-  skip_if_not_installed("tesseract")
-
   file1 <- testthat::test_path(base, "text_base.png")
   file2 <- testthat::test_path(base, "text_same_new_colour.png")
 

@@ -160,9 +160,6 @@ test_that(paste(
 ################################################################################
 
 test_that("Returns the text difference for a changed embedded image", {
-  skip_if_not_installed("magick")
-  skip_if_not_installed("tesseract")
-
   file1 <- testthat::test_path(base, "image_text_base.rtf")
   file2 <- testthat::test_path(base, "image_text_changed.rtf")
 

@@ -20,9 +20,6 @@ RUN apt-get update && apt-get install -y \
 # Explicitly install the following packages
 RUN Rscript -e 'install.packages(c("magick", "pdftools", "htmltools", "DT", "shinytest2", "striprtf", "lintr", "tesseract"), repos = "https://cloud.r-project.org")'
 
-# Fail the build if tesseract is missing, as the OCR tests would be skipped
-RUN Rscript -e 'library(tesseract); stopifnot("eng" %in% tesseract_info()$available)'
-
 # Set working directory inside the container
 WORKDIR /workdir
 

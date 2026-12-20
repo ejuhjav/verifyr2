@@ -86,8 +86,7 @@ TxtWithImagesFileComparator <- R6::R6Class(
             if (matches != length(self$file1_images_raw)) {
               result_images <- paste0(total - matches, "/", total, " embedded images have differences.")
 
-              # Optionally compare the text inside the changed images with OCR
-              # (e.g. median and p-value annotations in figures).
+              # Optionally compare the text inside the changed images with OCR.
               if (image_text_enabled(config)) {
                 text_changes <- 0
 

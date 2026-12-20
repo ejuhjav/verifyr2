@@ -456,9 +456,6 @@ test_that(paste(
 
 # These tests run the real OCR library on example figures (no mocking).
 test_that("Returns image text differences when the text in an image changes", {
-  skip_if_not_installed("magick")
-  skip_if_not_installed("tesseract")
-
   file1 <- testthat::test_path(base, "image_text_base.rtf")
   file2 <- testthat::test_path(base, "image_text_changed.rtf")
 
@@ -476,9 +473,6 @@ test_that("Returns image text differences when the text in an image changes", {
 })
 
 test_that("Returns no image text differences when only the colour changes", {
-  skip_if_not_installed("magick")
-  skip_if_not_installed("tesseract")
-
   file1 <- testthat::test_path(base, "image_text_base.rtf")
   file2 <- testthat::test_path(base, "image_text_same_new_colour.rtf")
 
@@ -496,9 +490,6 @@ test_that("Returns no image text differences when only the colour changes", {
 })
 
 test_that("Image text rows matching the omit pattern are ignored", {
-  skip_if_not_installed("magick")
-  skip_if_not_installed("tesseract")
-
   file1 <- testthat::test_path(base, "image_text_base.rtf")
   file2 <- testthat::test_path(base, "image_text_changed.rtf")
 
@@ -506,7 +497,7 @@ test_that("Image text rows matching the omit pattern are ignored", {
   config_local$set("generic.images_text", "yes")
 
   comparator <- create_comparator(file1, file2)
-  result     <- comparator$vrf_summary(config = config_local, omit = "Median")
+  result     <- comparator$vrf_summary(config = config_local, omit = "Average")
 
   expect_equal(result, paste(
     "No differences.",
@@ -557,26 +548,33 @@ test_that("Image text comparison is not done without tesseract", {
 
 test_that("OCR text lines are cleaned from symbols and misread numbers", {
   lines <- c(
-    "—— T-DXd (median 26.1)",
-    "HR 0.72 (95% Cl 0.58, 0.89)",
-    "Log-rank p = 0.0O21",
+    "—— Group A (average 26.1)",
+    "■ Group B",
+    "Result 0.0O21",
     "T T T T T T T",
     "5 10 15 20 25 30 35",
-    "Difference −1.5 (−2.0, l.2)",
-    "p ≤ 0.001",
+    "Difference −1.5 (−2.0, 1.2)",
+    "x ≤ 0.001",
     "",
-    "n = 1O4",
-    "Overall survival"
+    "n = 1O4"
   )
 
   expect_equal(clean_ocr_lines(lines), c(
-    "T-DXd (median 26.1)",
-    "HR 0.72 (95% Cl 0.58, 0.89)",
-    "Log-rank p = 0.0021",
+    "Group A (average 26.1)",
+    "Group B",
+    "Result 0.0021",
     "5 10 15 20 25 30 35",
     "Difference -1.5 (-2.0, 1.2)",
-    "p <= 0.001",
-    "n = 104",
-    "Overall survival"
+    "x <= 0.001",
+    "n = 104"
   ))
+})
+
+test_that("OCR text cleaning keeps units, identifiers and symbols", {
+  lines <- c(
+    "Volume 10l", "Port IO5", "Cost $10", "Cost €10", "Angle 20°",
+    "5 ± 2", "file_name", "Ready?"
+  )
+
+  expect_equal(clean_ocr_lines(lines), lines)
 })
