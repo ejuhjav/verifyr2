@@ -15,7 +15,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  expect_equal(result, "No differences.")
+  expect_true(result$match)
+  expect_equal(result$message, "No differences.")
 })
 
 test_that(paste(
@@ -28,7 +29,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  expect_equal(result, "Different number of lines in compared content.")
+  expect_false(result$match)
+  expect_equal(result$message, "Different number of lines in compared content.")
 })
 
 ################################################################################
@@ -45,7 +47,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config, omit = "Nothing")
 
-  expect_equal(result, "No differences.")
+  expect_true(result$match)
+  expect_equal(result$message, "No differences.")
 })
 
 test_that(paste(
@@ -58,7 +61,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config, omit = "height")
 
-  expect_equal(result, "Different number of lines in compared content.")
+  expect_false(result$match)
+  expect_equal(result$message, "Different number of lines in compared content.")
 })
 
 test_that(paste(
@@ -71,5 +75,6 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config, omit = "sex")
 
-  expect_equal(result, "File content has changes in 5 place(s).")
+  expect_false(result$match)
+  expect_equal(result$message, "File content has changes in 5 place(s).")
 })
