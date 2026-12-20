@@ -89,7 +89,8 @@ BinaryFileComparator <- R6::R6Class(
 
       if (file_info1$size != file_info2$size) {
         self$vrf_close_debug()
-        return("Different file sizes for compared files.")
+        message <- "Different file sizes for compared files."
+        return(list(match = FALSE, message = message))
       }
 
       file1_contents_list <- self$file1_contents_list
@@ -110,11 +111,12 @@ BinaryFileComparator <- R6::R6Class(
 
       if (!identical(file1_contents_processed, file2_contents_processed)) {
         self$vrf_close_debug()
-        return("Different content in compared files.")
+        message <- "Different content in compared files."
+        return(list(match = FALSE, message = message))
       }
 
       self$vrf_close_debug()
-      "No differences."
+      list(match = TRUE, message = "No differences.")
     },
 
     #' @description

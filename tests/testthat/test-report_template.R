@@ -19,17 +19,18 @@ render_report <- function(
     template
   )
 
-  comparison <- vapply(seq_along(file1), function(i) {
+  results <- lapply(seq_along(file1), function(i) {
     create_comparator(file1[i], file2[i])$vrf_summary(
       config = config,
       omit   = omit
     )
-  }, character(1))
+  })
 
   dt <- tibble::tibble(
     file1            = file1,
     file2            = file2,
-    comparison       = comparison,
+    match            = vapply(results, `[[`, logical(1), "match"),
+    comparison       = vapply(results, `[[`, character(1), "message"),
     comments_details = ""
   )
 

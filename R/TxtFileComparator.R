@@ -65,26 +65,29 @@ TxtFileComparator <- R6::R6Class(
       file2_contents_processed <- file2_contents_list[[2]]
 
       difference    <- all.equal(file1_contents_processed, file2_contents_processed)
-      result        <- "File content comparison failed!"
+      match         <- FALSE
+      message       <- "File content comparison failed!"
       result_images <- ""
       pattern       <- "Lengths \\((\\d+), (\\d+)\\) differ \\(string compare on first"
 
       if (typeof(difference) == "logical") {
         # all.equal returns logical vector if there are no differences
-        result <- "No differences."
+        match   <- TRUE
+        message <- "No differences."
       } else if (length(difference) >= 1 && grepl(pattern, difference[1])) {
         # all.equal returns length 1/2 vector with first element comtaining text
         #  matching the pattern
-        result <- "Different number of lines in compared content."
+        message <- "Different number of lines in compared content."
       } else if (length(difference) == 1) {
         # all.equal returns length 1 vector if the number of rows are the same but
         # there are differences
-        count  <- as.numeric(gsub("[^[:digit:].]", "", difference))
-        result <- paste0("File content has changes in ", count, " place(s).")
+        count   <- as.numeric(gsub("[^[:digit:].]", "", difference))
+        message <- paste0("File content has changes in ", count, " place(s).")
       }
 
       self$vrf_close_debug()
-      return(result)
+
+      list(match = match, message = message)
     },
 
     #' @description
