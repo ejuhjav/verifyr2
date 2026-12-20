@@ -16,7 +16,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  expect_equal(result, "File(s) not available; unable to compare.")
+  expect_false(result$match)
+  expect_equal(result$message, "File(s) not available; unable to compare.")
 })
 
 test_that(paste(
@@ -29,7 +30,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  expect_equal(result, "File(s) not available; unable to compare.")
+  expect_false(result$match)
+  expect_equal(result$message, "File(s) not available; unable to compare.")
 })
 
 ################################################################################
@@ -45,7 +47,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  expect_equal(result, "No differences.")
+  expect_true(result$match)
+  expect_equal(result$message, "No differences.")
 })
 
 test_that(paste(
@@ -57,7 +60,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  expect_equal(result, "Different file sizes for compared files.")
+  expect_false(result$match)
+  expect_equal(result$message, "Different file sizes for compared files.")
 })
 
 ################################################################################
@@ -81,7 +85,8 @@ test_that(paste(
   comparator   <- create_comparator(file1, file2)
   result       <- comparator$vrf_summary(config = config_local)
 
-  expect_equal(result, paste(
+  expect_false(result$match)
+  expect_equal(result$message, paste(
     "Different file sizes for compared files.",
     "Image details comparison disabled."
   ))

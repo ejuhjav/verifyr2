@@ -48,6 +48,7 @@ TxtWithImagesFileComparator <- R6::R6Class(
       result <- super$vrf_summary_inner(config, omit)
 
       if ("no" != super$vrf_option_value(config, "generic.images")) {
+        match <- result$match
         file1_contents_list <- self$file1_contents_list
         file2_contents_list <- self$file2_contents_list
 
@@ -66,6 +67,7 @@ TxtWithImagesFileComparator <- R6::R6Class(
   
           if (length(self$file1_images_raw) != length(self$file2_images_raw)) {
             # Number of found embedded images differs between the files.
+            match <- FALSE
             result_images <- "Different amount of embedded images."
           } else {
             # Number of found embedded images is the same; calculate how many of
@@ -81,10 +83,13 @@ TxtWithImagesFileComparator <- R6::R6Class(
             }
 
             if (matches != length(self$file1_images_raw)) {
+              match <- FALSE
               result_images <- paste0(total - matches, "/", total, " embedded images have differences.")
             }
           }
-          result <- paste0(result, " ", result_images)
+
+          message <- paste0(result$message, " ", result_images)
+          result  <- list(match = match, message = message)
         }
       }
 

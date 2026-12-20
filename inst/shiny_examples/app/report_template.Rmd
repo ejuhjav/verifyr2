@@ -20,22 +20,8 @@ knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 dt         <- params$dt
 omit_val   <- params$omit_val
 version    <- params$version
-# A file only matches when no part of the summary reports a difference. The
-# summary can combine several sentences (e.g. "No differences. 1/1 embedded
-# images have differences."), so checking for "No differences" alone would
-# report changed figures as matches.
-is_match <- function(result) {
-  difference <- paste(
-    "have (text )?differences", "changes in",
-    "[Dd]ifferent", "failed", "Error", "not available",
-    sep = "|"
-  )
-
-  grepl("No differences", result) && !grepl(difference, result)
-}
-
 n_total    <- nrow(dt)
-n_match    <- sum(vapply(dt$comparison, is_match, logical(1)))
+n_match    <- sum(dt$match, na.rm = TRUE)
 n_mismatch <- n_total - n_match
 gh_link    <- "https://github.com/ejuhjav/verifyr2"
 
@@ -48,7 +34,7 @@ opts$set("details.mode", "summary")
 opts$set("generic.level", "word")
 
 for (i in seq_len(n_total)) {
-  if (is_match(dt$comparison[i])) next
+  if (isTRUE(dt$match[i])) next
 
   comparator <- verifyr2::create_comparator(dt$file1[i], dt$file2[i])
 
@@ -182,8 +168,8 @@ htmltools::tags$table(
 ## Summary
 
 ```{r summary_table}
-status_badge <- function(comparison_result) {
-  if (is_match(comparison_result)) {
+status_badge <- function(comparison_match) {
+  if (isTRUE(comparison_match)) {
     htmltools::tags$span(
       class = "status-badge badge-match",
       "Match"
@@ -212,7 +198,7 @@ rows <- lapply(seq_len(nrow(dt)), function(i) {
     # Status
     htmltools::tags$td(
       class = "status-column",
-      status_badge(dt$comparison[i])
+      status_badge(dt$match[i])
     ),
     # Comments
     htmltools::tags$td(
@@ -254,8 +240,7 @@ detail_sections <- lapply(seq_len(nrow(dt)), function(i) {
   file2   <- dt$file2[i]
   result  <- dt$comparison[i]
   comment <- dt$comments_details[i]
-
-  is_pass <- is_match(result)
+  is_pass <- isTRUE(dt$match[i])
 
   section_class <- if (is_pass) "file-match" else "file-mismatch"
   badge_class   <- if (is_pass) "badge-match" else "badge-mismatch"

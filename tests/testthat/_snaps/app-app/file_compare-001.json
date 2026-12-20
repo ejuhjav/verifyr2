@@ -75,6 +75,15 @@
           }
         },
         {
+          "visible": false,
+          "search": {
+            "search": "",
+            "smart": true,
+            "regex": false,
+            "caseInsensitive": true
+          }
+        },
+        {
           "visible": true,
           "search": {
             "search": "",

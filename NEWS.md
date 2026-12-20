@@ -2,6 +2,7 @@
 
 ## Improvements
 - Leave out office lock files (`~$...`, `.~lock....`) from folder comparisons.
+- Improve summary comparison to return explicit match status as boolean in addition to the comparison message.
 
 ## Bug fixes
 - Fix `object 'result' not found` error in `vrf_summary()` and `vrf_details()` when reading file contents fails; the error message is now returned as the comparison result.
