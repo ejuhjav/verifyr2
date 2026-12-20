@@ -171,3 +171,71 @@ test_that("Single line differences get row numbers without warnings", {
   )
   expect_true(grepl("[1]", result[[1]]$contents, fixed = TRUE))
 })
+
+################################################################################
+# Highlighting of the omitted text
+################################################################################
+
+# returns the details comparison html for the given file contents
+omit_details <- function(lines1, lines2, omit, level = "character") {
+  file1 <- tempfile(fileext = ".txt")
+  file2 <- tempfile(fileext = ".txt")
+  on.exit(unlink(c(file1, file2)))
+
+  writeLines(lines1, file1)
+  writeLines(lines2, file2)
+
+  config_local <- Config$new(FALSE)
+  config_local$set("generic.level", level)
+
+  comparator <- create_comparator(file1, file2)
+  result     <- comparator$vrf_details(config = config_local, omit = omit)
+  paste(as.character(result[[1]]$contents), collapse = "\n")
+}
+
+highlighted <- function(text) {
+  paste0("<span class='diffobj-word-highlight ignore'>", text, "</span>")
+}
+
+test_that("Omitted text is highlighted and not replaced with the pattern", {
+  omit <- "versicolor|Page [0-9]+ of [0-9]+"
+  html <- omit_details(
+    c("Title", "a versicolor b", "Page 1 of 2"),
+    c("Title", "a versicolor c", "Page 1 of 3"),
+    omit
+  )
+
+  expect_match(html, highlighted("versicolor"), fixed = TRUE)
+  expect_match(html, highlighted("Page 1 of 2"), fixed = TRUE)
+  expect_match(html, highlighted("Page 1 of 3"), fixed = TRUE)
+  expect_no_match(html, omit, fixed = TRUE)
+  expect_no_match(html, "[0-9]+", fixed = TRUE)
+})
+
+test_that("Omitted text is highlighted when split by changed words", {
+  html <- omit_details(
+    c("Title", "Page 1 of 2"),
+    c("Title", "Page 1 of 3"),
+    "Page [0-9]+ of [0-9]+",
+    level = "word"
+  )
+
+  expect_match(html, highlighted("Page 1 of "), fixed = TRUE)
+  expect_match(html, highlighted("2"), fixed = TRUE)
+  expect_match(html, highlighted("3"), fixed = TRUE)
+  expect_no_match(html, "diffobj-word (insert|delete)'>[23]<")
+})
+
+test_that("Omit pattern does not match the markup or the row numbers", {
+  html <- omit_details("my class x", "my class y", "class")
+  expect_match(html, paste("my", highlighted("class"), "x"), fixed = TRUE)
+  expect_no_match(html, "<div <span", fixed = TRUE)
+
+  html <- omit_details("abc x", "abc y", "[0-9]")
+  expect_no_match(html, "class='ignore'", fixed = TRUE)
+})
+
+test_that("Omit pattern matches special characters", {
+  html <- omit_details("p <0.05", "p <0.06", "p <0")
+  expect_match(html, highlighted("p &lt;0"), fixed = TRUE)
+})

@@ -64,6 +64,7 @@ file_pair_choices <- function(folder1, folder2, pattern) {
     return(list(names = list(), values = character(0), only1 = 0, only2 = 0))
   }
 
+  files  <- sort_files(files)
   values <- pair_names(files)
   labels <- lapply(seq_along(values), function(i) {
     if (is.na(files$file2[i])) {
@@ -115,6 +116,20 @@ files_filter_button <- function(only, label, count) {
 
 pair_names <- function(files) {
   basename(dplyr::coalesce(files$file1, files$file2))
+}
+
+# natural sort by file name (file2 before file10); used for both the "Files to
+# compare" checklist and the summary table so that the order is the same
+sort_files <- function(files) {
+  natural_key <- function(x) {
+    parts <- strsplit(x, "(?<=\\D)(?=\\d)|(?<=\\d)(?=\\D)", perl = TRUE)[[1]]
+    nums  <- suppressWarnings(as.numeric(parts))
+    paste(
+      ifelse(is.na(nums), parts, sprintf("%020.0f", nums)), collapse = "\t"
+    )
+  }
+
+  files[order(vapply(pair_names(files), natural_key, character(1))), ]
 }
 
 # file name pattern choices from the file extensions in the two folders;
@@ -942,18 +957,7 @@ server <- function(input, output, session) {
     shiny::req(list_of_files())
     reprocess()
 
-    # Natural sort so file2 comes before file10 regardless of naming convention
-    natural_key <- function(x) {
-      parts <- strsplit(x, "(?<=\\D)(?=\\d)|(?<=\\d)(?=\\D)", perl = TRUE)[[1]]
-      nums  <- suppressWarnings(as.numeric(parts))
-      paste(
-        ifelse(is.na(nums), parts, sprintf("%020.0f", nums)), collapse = "\t"
-      )
-    }
-    files_sorted <- list_of_files()
-    files_sorted <- files_sorted[
-      order(vapply(basename(files_sorted$file1), natural_key, character(1))),
-    ]
+    files_sorted <- sort_files(list_of_files())
 
     dt_file_list <- tibble::tibble(files_sorted) |>
       dplyr::mutate(

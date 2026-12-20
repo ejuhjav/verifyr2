@@ -10,9 +10,6 @@
     "file_name_pattern": null,
     "files_selected": [
       "file1.rtf",
-      "file10_graph.png",
-      "file11_spaces.txt",
-      "file12.xlsx",
       "file2_additional_rows.rtf",
       "file2_with_images.rtf",
       "file3_changed_rows.rtf",
@@ -21,7 +18,10 @@
       "file6_multiple_images.rtf",
       "file7.json",
       "file8.sas",
-      "file9_graph.png"
+      "file9_graph.png",
+      "file10_graph.png",
+      "file11_spaces.txt",
+      "file12.xlsx"
     ],
     "folder1_select": 0,
     "folder2_select": 0,

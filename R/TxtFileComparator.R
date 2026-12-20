@@ -315,8 +315,9 @@ my_finalizer <- function(x, x.chr, omit) {
   # custom processing for omit row styles
   if (!is.null(omit) && "" != paste0(omit)) {
     for (i in seq_along(split)) {
-      if (grepl(omit, split[[i]])) {
-        row <- split[[i]]
+      row <- highlight_omit(split[[i]], paste0(omit))
+
+      if (!is.null(row)) {
 
         # modifying maching row markup
         row <- gsub(
@@ -369,17 +370,6 @@ my_finalizer <- function(x, x.chr, omit) {
           row
         )
 
-        # highlight the ommitted part
-        row <- gsub(
-          omit,
-          paste0(
-            "<span class='diffobj-word-highlight ignore'>",
-            omit,
-            "</span>"
-          ),
-          row
-        )
-
         split[[i]] <- row
       }
     }
@@ -388,4 +378,71 @@ my_finalizer <- function(x, x.chr, omit) {
   html_string <- paste(split, collapse = "<div class='diffobj-row'>")
 
   diffobj::finalizeHtml(x, html_string)
+}
+
+# Highlight the text matching the omit pattern in a diff result row. Returns
+# NULL if nothing in the row matches. Only the visible file contents are
+# matched (not the markup, row numbers or banners), also when the matching text
+# is split by the markup for the changed words.
+highlight_omit <- function(row, omit) {
+  if (grepl("diffobj-line banner", row, fixed = TRUE)) {
+    return(NULL)
+  }
+
+  # split the row into tags, html entities and single characters
+  pattern <- "(?s)<[^>]*>|&#?[A-Za-z0-9]+;|."
+  tokens  <- regmatches(row, gregexpr(pattern, row, perl = TRUE))[[1]]
+  is_tag  <- grepl("^<.", tokens)
+
+  # content tokens are inside the text blocks but outside of the trim elements
+  # that are used for the row numbers
+  last_position <- function(x) cummax(ifelse(x, seq_along(x), 0))
+
+  text_start   <- last_position(tokens == "<div class='diffobj-text'>")
+  gutter_start <- last_position(tokens == "<div class='diffobj-gutter'>")
+  trim_start   <- last_position(tokens == "<span class='diffobj-trim'>")
+  span_end     <- last_position(tokens == "</span>")
+
+  content <- which(
+    !is_tag & tokens != "&nbsp;" &
+      text_start > gutter_start & trim_start <= span_end
+  )
+
+  # match each of the compared sides separately
+  matched <- integer(0)
+  for (side in split(content, text_start[content])) {
+    text      <- paste(decode_entities(tokens[side]), collapse = "")
+    positions <- stringr::str_locate_all(text, omit)[[1]]
+
+    for (i in which(positions[, "end"] >= positions[, "start"])) {
+      range   <- seq(positions[i, "start"], positions[i, "end"])
+      matched <- c(matched, side[range])
+    }
+  }
+
+  if (length(matched) == 0) {
+    return(NULL)
+  }
+
+  starts <- setdiff(matched, matched + 1)
+  ends   <- setdiff(matched, matched - 1)
+
+  tokens[starts] <- paste0(
+    "<span class='diffobj-word-highlight ignore'>", tokens[starts]
+  )
+  tokens[ends] <- paste0(tokens[ends], "</span>")
+
+  paste(tokens, collapse = "")
+}
+
+decode_entities <- function(x) {
+  entities <- c(
+    "&lt;" = "<", "&gt;" = ">", "&amp;" = "&", "&quot;" = "\"", "&#39;" = "'"
+  )
+  known    <- x %in% names(entities)
+  x[known] <- entities[x[known]]
+
+  # keep one character for each token so that the match positions are correct
+  x[nchar(x) > 1] <- "?"
+  x
 }
