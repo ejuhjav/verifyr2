@@ -16,7 +16,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  expect_equal(result, "File(s) not available; unable to compare.")
+  expect_false(result$match)
+  expect_equal(result$message, "File(s) not available; unable to compare.")
 })
 
 test_that(paste(
@@ -29,7 +30,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  expect_equal(result, "File(s) not available; unable to compare.")
+  expect_false(result$match)
+  expect_equal(result$message, "File(s) not available; unable to compare.")
 })
 
 ################################################################################
@@ -46,14 +48,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  if (requireNamespace("pdftools", quietly = TRUE)) {
-    expect_equal(result, "No differences.")
-  } else {
-    expect_equal(result, paste(
-      "No differences.",
-      "Pdf details comparison disabled."
-    ))
-  }
+  expect_true(result$match)
+  expect_equal(result$message, "No differences.")
 })
 
 test_that(paste(
@@ -66,14 +62,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  if (requireNamespace("pdftools", quietly = TRUE)) {
-    expect_equal(result, "No differences.")
-  } else {
-    expect_equal(result, paste(
-      "No differences.",
-      "Pdf details comparison disabled."
-    ))
-  }
+  expect_true(result$match)
+  expect_equal(result$message, "No differences.")
 })
 
 test_that(paste(
@@ -87,14 +77,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  if (requireNamespace("pdftools", quietly = TRUE)) {
-    expect_equal(result, "Different number of lines in compared content.")
-  } else {
-    expect_equal(result, paste(
-      "Different number of lines in compared content.",
-      "Pdf details comparison disabled."
-    ))
-  }
+  expect_false(result$match)
+  expect_equal(result$message, "Different number of lines in compared content.")
 })
 
 test_that(paste(
@@ -108,14 +92,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  if (requireNamespace("pdftools", quietly = TRUE)) {
-    expect_equal(result, "Different number of lines in compared content.")
-  } else {
-    expect_equal(result, paste(
-      "Different number of lines in compared content.",
-      "Pdf details comparison disabled."
-    ))
-  }
+  expect_false(result$match)
+  expect_equal(result$message, "Different number of lines in compared content.")
 })
 
 test_that(paste(
@@ -129,14 +107,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  if (requireNamespace("pdftools", quietly = TRUE)) {
-    expect_equal(result, "File content has changes in 1 place(s).")
-  } else {
-    expect_equal(result, paste(
-      "Different number of lines in compared content.",
-      "Pdf details comparison disabled."
-    ))
-  }
+  expect_false(result$match)
+  expect_equal(result$message, "File content has changes in 1 place(s).")
 })
 
 test_that(paste(
@@ -150,14 +122,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  if (requireNamespace("pdftools", quietly = TRUE)) {
-    expect_equal(result, "File content has changes in 1 place(s).")
-  } else {
-    expect_equal(result, paste(
-      "Different number of lines in compared content.",
-      "Pdf details comparison disabled."
-    ))
-  }
+  expect_false(result$match)
+  expect_equal(result$message, "File content has changes in 1 place(s).")
 })
 
 test_that(paste(
@@ -171,14 +137,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  if (requireNamespace("pdftools", quietly = TRUE)) {
-    expect_equal(result, "File content has changes in 2 place(s).")
-  } else {
-    expect_equal(result, paste(
-      "Different number of lines in compared content.",
-      "Pdf details comparison disabled."
-    ))
-  }
+  expect_false(result$match)
+  expect_equal(result$message, "File content has changes in 2 place(s).")
 })
 
 ################################################################################
@@ -198,14 +158,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config, omit = omit)
 
-  if (requireNamespace("pdftools", quietly = TRUE)) {
-    expect_equal(result, "No differences.")
-  } else {
-    expect_equal(result, paste(
-      "No differences.",
-      "Pdf details comparison disabled."
-    ))
-  }
+  expect_true(result$match)
+  expect_equal(result$message, "No differences.")
 })
 
 test_that(paste(
@@ -220,14 +174,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config, omit = omit)
 
-  if (requireNamespace("pdftools", quietly = TRUE)) {
-    expect_equal(result, "No differences.")
-  } else {
-    expect_equal(result, paste(
-      "No differences.",
-      "Pdf details comparison disabled."
-    ))
-  }
+  expect_true(result$match)
+  expect_equal(result$message, "No differences.")
 })
 
 test_that(paste(
@@ -242,14 +190,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config, omit = omit)
 
-  if (requireNamespace("pdftools", quietly = TRUE)) {
-    expect_equal(result, "No differences.")
-  } else {
-    expect_equal(result, paste(
-      "Different number of lines in compared content.",
-      "Pdf details comparison disabled."
-    ))
-  }
+  expect_true(result$match)
+  expect_equal(result$message, "No differences.")
 })
 
 test_that(paste(
@@ -264,14 +206,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config, omit = omit)
 
-  if (requireNamespace("pdftools", quietly = TRUE)) {
-    expect_equal(result, "No differences.")
-  } else {
-    expect_equal(result, paste(
-      "Different number of lines in compared content.",
-      "Pdf details comparison disabled."
-    ))
-  }
+  expect_true(result$match)
+  expect_equal(result$message, "No differences.")
 })
 
 test_that(paste(
@@ -286,14 +222,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config, omit = omit)
 
-  if (requireNamespace("pdftools", quietly = TRUE)) {
-    expect_equal(result, "No differences.")
-  } else {
-    expect_equal(result, paste(
-      "Different number of lines in compared content.",
-      "Pdf details comparison disabled."
-    ))
-  }
+  expect_true(result$match)
+  expect_equal(result$message, "No differences.")
 })
 
 test_that(paste(
@@ -308,14 +238,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config, omit = omit)
 
-  if (requireNamespace("pdftools", quietly = TRUE)) {
-    expect_equal(result, "No differences.")
-  } else {
-    expect_equal(result, paste(
-      "Different number of lines in compared content.",
-      "Pdf details comparison disabled."
-    ))
-  }
+  expect_true(result$match)
+  expect_equal(result$message, "No differences.")
 })
 
 test_that(paste(
@@ -330,14 +254,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config, omit = omit)
 
-  if (requireNamespace("pdftools", quietly = TRUE)) {
-    expect_equal(result, "No differences.")
-  } else {
-    expect_equal(result, paste(
-      "Different number of lines in compared content.",
-      "Pdf details comparison disabled."
-    ))
-  }
+  expect_true(result$match)
+  expect_equal(result$message, "No differences.")
 })
 
 test_that(paste(
@@ -352,14 +270,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config, omit = omit)
 
-  if (requireNamespace("pdftools", quietly = TRUE)) {
-    expect_equal(result, "No differences.")
-  } else {
-    expect_equal(result, paste(
-      "Different number of lines in compared content.",
-      "Pdf details comparison disabled."
-    ))
-  }
+  expect_true(result$match)
+  expect_equal(result$message, "No differences.")
 })
 
 test_that(paste(
@@ -374,14 +286,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config, omit = omit)
 
-  if (requireNamespace("pdftools", quietly = TRUE)) {
-    expect_equal(result, "Different number of lines in compared content.")
-  } else {
-    expect_equal(result, paste(
-      "Different number of lines in compared content.",
-      "Pdf details comparison disabled."
-    ))
-  }
+  expect_false(result$match)
+  expect_equal(result$message, "Different number of lines in compared content.")
 })
 
 test_that(paste(
@@ -396,14 +302,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config, omit = omit)
 
-  if (requireNamespace("pdftools", quietly = TRUE)) {
-    expect_equal(result, "Different number of lines in compared content.")
-  } else {
-    expect_equal(result, paste(
-      "Different number of lines in compared content.",
-      "Pdf details comparison disabled."
-    ))
-  }
+  expect_false(result$match)
+  expect_equal(result$message, "Different number of lines in compared content.")
 })
 
 ################################################################################
@@ -432,7 +332,8 @@ test_that(paste(
 
   # With pdftools unavailable the comparison falls back to a deterministic
   # binary (byte-level) comparison rather than a platform-dependent text diff.
-  expect_equal(result, paste(
+  expect_false(result$match)
+  expect_equal(result$message, paste(
     "Different file sizes for compared files.",
     "Pdf details comparison disabled."
   ))

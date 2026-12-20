@@ -15,7 +15,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  expect_equal(result, "No differences.")
+  expect_true(result$match)
+  expect_equal(result$message, "No differences.")
 })
 
 test_that(paste(
@@ -28,7 +29,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  expect_equal(result, "Different number of lines in compared content.")
+  expect_false(result$match)
+  expect_equal(result$message, "Different number of lines in compared content.")
 })
 
 test_that(paste(
@@ -41,7 +43,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config)
 
-  expect_equal(result, "File content has changes in 2 place(s).")
+  expect_false(result$match)
+  expect_equal(result$message, "File content has changes in 2 place(s).")
 })
 
 ################################################################################
@@ -58,7 +61,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config, omit = "Nothing")
 
-  expect_equal(result, "No differences.")
+  expect_true(result$match)
+  expect_equal(result$message, "No differences.")
 })
 
 test_that(paste(
@@ -71,7 +75,8 @@ test_that(paste(
   comparator <- create_comparator(file1, file2)
   result     <- comparator$vrf_summary(config = config, omit = "002")
 
-  expect_equal(result, "No differences.")
+  expect_true(result$match)
+  expect_equal(result$message, "No differences.")
 })
 
 ################################################################################
@@ -100,7 +105,8 @@ test_that(paste(
 
   # With readxl unavailable the comparison falls back to a deterministic
   # binary (byte-level) comparison rather than a platform-dependent text diff.
-  expect_equal(result, paste(
+  expect_false(result$match)
+  expect_equal(result$message, paste(
     "Different file sizes for compared files.",
     "Xlsx details comparison disabled."
   ))
@@ -116,7 +122,10 @@ test_that(paste(
   file1 <- readxl::readxl_example("clippy.xls")
 
   comparator <- create_comparator(file1, file1)
+  result     <- comparator$vrf_summary(config = config)
 
   expect_s3_class(comparator, "XlsxFileComparator")
-  expect_equal(comparator$vrf_summary(config = config), "No differences.")
+
+  expect_true(result$match)
+  expect_equal(result$message, "No differences.")
 })
