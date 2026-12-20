@@ -101,7 +101,8 @@ file_item_label <- function(name, only = NULL) {
   )
 }
 
-# toggle button for filtering the "Files to compare" checklist
+# toggle button for filtering the "Files to compare" checklist; disabled when
+# there are no files to show
 files_filter_button <- function(only, label, count) {
   shiny::tags$button(
     type           = "button",
@@ -109,6 +110,7 @@ files_filter_button <- function(only, label, count) {
     title          = "Click to show only these files, click again to show all",
     `data-filter`  = paste0("vrf-", only),
     `aria-pressed` = "false",
+    disabled       = if (count == 0) NA,
     shiny::span(class = paste0("vrf-legend-dot vrf-dot-", only)),
     paste0(label, " (", count, ")")
   )

@@ -9,6 +9,11 @@ $(function () {
   }
 
   function apply() {
+    // clear the filter if there are no longer any files for it
+    if ($(".vrf-legend[data-filter='" + filter + "']").is(":disabled")) {
+      filter = null;
+    }
+
     var query = ($(".vrf-files-search").val() || "").toLowerCase();
     var shown = 0;
     var all   = items();
