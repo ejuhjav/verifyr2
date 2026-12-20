@@ -8,6 +8,7 @@
 - Fix `object 'result' not found` error in `vrf_summary()` and `vrf_details()` when reading file contents fails; the error message is now returned as the comparison result.
 - Fix row numbering for single line differences in details comparison.
 - Fix match/mismatch labeling logic in the html report template.
+- Fix omitted row highlighting in details comparison; the matching text is now highlighted instead of being replaced with the omit pattern.
 
 # verifyr2 1.3.0
 

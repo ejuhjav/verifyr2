@@ -96,3 +96,214 @@ div.diffobj-container.light.rgb span.diffobj-word.ignore span.diffobj-word-highl
     background-color: #ccc;
 }
  
+
+
+/* Files to compare checklist */
+.vrf-files-panel {
+  border: 1px solid #e3e3e3;
+  border-radius: 8px;
+  background-color: #fff;
+  margin: 8px 0 14px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.vrf-files-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #eee;
+}
+
+.vrf-files-title {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.vrf-files-count {
+  font-size: 12px;
+  color: #777;
+}
+
+.vrf-files-count.vrf-none {
+  color: #a94442;
+}
+
+.vrf-files-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.vrf-files-legend-label {
+  color: #777;
+}
+
+.vrf-legend {
+  padding: 3px 10px;
+}
+
+.vrf-legend.active,
+.vrf-legend.active:hover,
+.vrf-legend.active:focus {
+  background-color: #337ab7;
+  border-color: #2e6da4;
+  color: #fff;
+}
+
+.vrf-legend-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+
+.vrf-dot-only1 {
+  background-color: #f0ad4e;
+}
+
+.vrf-dot-only2 {
+  background-color: #5bc0de;
+}
+
+.vrf-files-search {
+  width: 200px !important;
+  height: 24px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.vrf-files-filter-note {
+  display: none;
+  font-size: 12px;
+  color: #777;
+  padding: 6px 16px 0;
+  background-color: #fbfbfb;
+}
+
+.vrf-files-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vrf-files-actions .btn {
+  padding: 3px 12px;
+}
+
+.vrf-files-body {
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 14px 16px;
+  background-color: #fbfbfb;
+  border-radius: 0 0 8px 8px;
+}
+
+.vrf-files-body .form-group {
+  margin-bottom: 0;
+}
+
+.vrf-files-body .shiny-input-container:not(.shiny-input-container-inline) .shiny-options-group {
+  margin-top: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 8px 12px;
+}
+
+.vrf-files-body .checkbox {
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid #e6e6e6;
+  border-left: 3px solid #d9d9d9;
+  border-radius: 6px;
+  background-color: #fff;
+  transition: background-color 0.15s, opacity 0.15s;
+}
+
+.vrf-files-body .checkbox:hover {
+  border-color: #ccc;
+}
+
+.vrf-files-body .checkbox:has(input:not(:checked)) {
+  opacity: 0.5;
+}
+
+.vrf-files-body .checkbox label {
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.vrf-files-body .checkbox input[type=checkbox] {
+  margin-top: 0;
+}
+
+.vrf-files-body .checkbox label > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.vrf-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.vrf-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vrf-file-ext {
+  margin-left: auto;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: #666;
+  background-color: #f0f0f0;
+  border-radius: 3px;
+  padding: 1px 6px;
+}
+
+.vrf-file-tag {
+  font-size: 10px;
+  white-space: nowrap;
+  border-radius: 10px;
+  padding: 1px 6px;
+}
+
+.vrf-only1,
+.vrf-only1 .vrf-file-tag {
+  background-color: #fff3cd;
+  color: #856404;
+}
+
+.vrf-only2,
+.vrf-only2 .vrf-file-tag {
+  background-color: #e3f0fb;
+  color: #1f5f8b;
+}
+
+.vrf-file.vrf-only1,
+.vrf-file.vrf-only2 {
+  background-color: transparent;
+}
+
+.vrf-files-body .checkbox:has(.vrf-only1) {
+  background-color: #fffaeb;
+  border-color: #f5dfa6;
+  border-left-color: #f0ad4e;
+}
+
+.vrf-files-body .checkbox:has(.vrf-only2) {
+  background-color: #f2f8fd;
+  border-color: #c4def3;
+  border-left-color: #5bc0de;
+}
