@@ -10,6 +10,8 @@ params:
   dt:       NULL
   # Optional string pattern used to omit rows from comparisons
   omit_val: NULL
+  # Optional configuration used for the comparison (default saved configuration)
+  config:   NULL
   # Used verifyr2 library version
   version:  NULL
 ---
@@ -20,6 +22,30 @@ knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 dt         <- params$dt
 omit_val   <- params$omit_val
 version    <- params$version
+
+# Name of the compared file; the file can be missing from one of the folders.
+file_name <- function(file1, file2) {
+  basename(if (is.na(file1)) file2 else file1)
+}
+
+# A match only means that there are no differences in the compared content. The
+# files can still differ e.g. in the omitted rows, so they are only reported as
+# identical when the file contents are exactly the same.
+match_message <- function(file1, file2, omit) {
+  if (identical(unname(tools::md5sum(file1)), unname(tools::md5sum(file2)))) {
+    return("Files are identical.")
+  }
+
+  message <- paste(
+    "No differences in the compared content,",
+    "but files are not identical."
+  )
+  if (!is.null(omit) && nzchar(omit)) {
+    message <- paste(message, "Rows matching the omit pattern are ignored.")
+  }
+  message
+}
+
 n_total    <- nrow(dt)
 n_match    <- sum(dt$match, na.rm = TRUE)
 n_mismatch <- n_total - n_match
@@ -28,8 +54,13 @@ gh_link    <- "https://github.com/ejuhjav/verifyr2"
 # Pre-render all FAIL diffs
 diff_results <- vector("list", n_total)
 
-# Initialise config once outside the loop
-opts <- verifyr2::Config$new()
+# Use the same options as in the summary comparison. The configuration is cloned
+# so that the changes below do not affect the configuration of the app.
+opts <- if (is.null(params$config)) {
+  verifyr2::Config$new()
+} else {
+  params$config$clone()
+}
 opts$set("details.mode", "summary")
 opts$set("generic.level", "word")
 
@@ -188,7 +219,7 @@ rows <- lapply(seq_len(nrow(dt)), function(i) {
     htmltools::tags$td(
       htmltools::tags$a(
         href = paste0("#detail-", i),
-        basename(dt$file1[i])
+        file_name(dt$file1[i], dt$file2[i])
       )
     ),
     # Result
@@ -263,7 +294,7 @@ detail_sections <- lapply(seq_len(nrow(dt)), function(i) {
 
     htmltools::tags$span(
       class = "file-name",
-      htmltools::tags$strong(basename(file1)),
+      htmltools::tags$strong(file_name(file1, file2)),
       " [",
       htmltools::tags$a(href = "#header", "back to top"),
       "]"
@@ -281,12 +312,12 @@ detail_sections <- lapply(seq_len(nrow(dt)), function(i) {
 
     htmltools::tags$span(class = "path-label", "Base"),
     htmltools::tags$br(),
-    file1,
+    if (is.na(file1)) "File not available" else file1,
     htmltools::tags$br(),
 
     htmltools::tags$span(class = "path-label", "Compare"),
     htmltools::tags$br(),
-    file2
+    if (is.na(file2)) "File not available" else file2
   )
 
   # ---- Result block ----
@@ -301,7 +332,7 @@ detail_sections <- lapply(seq_len(nrow(dt)), function(i) {
   diff_block <- if (is_pass) {
     htmltools::tags$div(
       class = "diff-output match-message",
-      htmltools::HTML("&#10003;&nbsp; Files are identical.")
+      "\u2713\u00a0 ", match_message(file1, file2, omit_val)
     )
   } else {
     htmltools::tags$div(

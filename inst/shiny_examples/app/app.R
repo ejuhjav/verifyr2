@@ -775,6 +775,7 @@ server <- function(input, output, session) {
             params = list(
               dt       = dt,
               omit_val = current_omit_rv(),
+              config   = config,
               version  = version
             ),
             envir = new.env(parent = globalenv())
