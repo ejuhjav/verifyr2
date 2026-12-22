@@ -21,6 +21,129 @@ if (isTRUE(debug)) {
 # Custom input functions
 # ==============================================================================
 
+# preset options for the omit rows input; users can also type their own
+# regular expressions. multiple selections are combined with "|". the presets
+# are kept few, domain neutral and specific enough to not match actual data.
+omit_presets <- c(
+  "example files: iris species" = "versicolor",
+  "page numbering"              = "Page [0-9]+ of [0-9]+",
+  "date with time"              = paste0(
+    "[0-9]{4}-[0-9]{2}-[0-9]{2}[ T]",
+    "[0-9]{2}:[0-9]{2}"
+  )
+)
+
+# show the regular expression itself together with the short description
+names(omit_presets) <- paste0(omit_presets, " (", names(omit_presets), ")")
+
+vrf_omit_input <- function(input_id) {
+  shiny::selectizeInput(
+    input_id,
+    "Omit rows with text (regex)",
+    choices  = omit_presets,
+    selected = "versicolor",
+    multiple = TRUE,
+    options  = list(create = TRUE, placeholder = "Select or type text to omit")
+  )
+}
+
+collapse_patterns <- function(x) {
+  if (is.null(x) || length(x) == 0) {
+    return("")
+  }
+
+  paste(x, collapse = "|")
+}
+
+# file pair choices for the "Files to compare" checklist; files that exist in
+# only one of the folders are highlighted so that the user can see the gap
+file_pair_choices <- function(folder1, folder2, pattern) {
+  files <- verifyr2::list_folder_files(folder1, folder2, pattern)
+
+  if (is.null(files) || nrow(files) == 0) {
+    return(list(names = list(), values = character(0), only1 = 0, only2 = 0))
+  }
+
+  files  <- sort_files(files)
+  values <- pair_names(files)
+  labels <- lapply(seq_along(values), function(i) {
+    if (is.na(files$file2[i])) {
+      file_item_label(values[i], "only1")
+    } else if (is.na(files$file1[i])) {
+      file_item_label(values[i], "only2")
+    } else {
+      file_item_label(values[i])
+    }
+  })
+
+  list(
+    names  = labels,
+    values = values,
+    only1  = sum(is.na(files$file2)),
+    only2  = sum(is.na(files$file1))
+  )
+}
+
+file_item_label <- function(name, only = NULL) {
+  ext <- tools::file_ext(name)
+
+  shiny::span(
+    class = paste("vrf-file", if (!is.null(only)) paste0("vrf-", only)),
+    title = name,
+    shiny::span(class = "vrf-file-name", name),
+    if (ext != "") shiny::span(class = "vrf-file-ext", ext),
+    if (identical(only, "only1")) {
+      shiny::span(class = "vrf-file-tag", "only in folder 1")
+    },
+    if (identical(only, "only2")) {
+      shiny::span(class = "vrf-file-tag", "only in folder 2")
+    }
+  )
+}
+
+# toggle button for filtering the "Files to compare" checklist; disabled when
+# there are no files to show
+files_filter_button <- function(only, label, count) {
+  shiny::tags$button(
+    type           = "button",
+    class          = "btn btn-xs btn-default vrf-legend",
+    title          = "Click to show only these files, click again to show all",
+    `data-filter`  = paste0("vrf-", only),
+    `aria-pressed` = "false",
+    disabled       = if (count == 0) NA,
+    shiny::span(class = paste0("vrf-legend-dot vrf-dot-", only)),
+    paste0(label, " (", count, ")")
+  )
+}
+
+pair_names <- function(files) {
+  basename(dplyr::coalesce(files$file1, files$file2))
+}
+
+# natural sort by file name (file2 before file10); used for both the "Files to
+# compare" checklist and the summary table so that the order is the same
+sort_files <- function(files) {
+  natural_key <- function(x) {
+    parts <- strsplit(x, "(?<=\\D)(?=\\d)|(?<=\\d)(?=\\D)", perl = TRUE)[[1]]
+    nums  <- suppressWarnings(as.numeric(parts))
+    paste(
+      ifelse(is.na(nums), parts, sprintf("%020.0f", nums)), collapse = "\t"
+    )
+  }
+
+  files[order(vapply(pair_names(files), natural_key, character(1))), ]
+}
+
+# file name pattern choices from the file extensions in the two folders;
+# multiple selections are combined with "|"
+file_pattern_choices <- function(folder1, folder2) {
+  files <- c(list.files(folder1), list.files(folder2))
+  exts  <- sort(unique(tools::file_ext(files)))
+  exts  <- exts[exts != ""]
+
+  stats::setNames(paste0("\\.", exts, "$"), paste0("*.", exts))
+}
+
 vrf_folder_input <- function(input_id, label, value = "", ...) {
   label_class  <- "control-label"
   input_class  <- "shiny-input-text form-control"
@@ -124,16 +247,53 @@ search_container <- function() {
               ),
             ),
             shiny::column(6,
-              shiny::textInput(
-                "omit_rows",
-                "Omit rows with text",
-                "versicolor"
-              ),
+              vrf_omit_input("omit_rows"),
 
-              shiny::textInput(
+              shiny::selectizeInput(
                 "file_name_pattern",
-                "File Name Pattern"
+                "File Name Pattern",
+                choices  = NULL,
+                multiple = TRUE,
+                options  = list(create = TRUE, placeholder = "All files")
               ),
+            ),
+          ),
+          shiny::fluidRow(
+            shiny::column(12,
+              shiny::div(class = "vrf-files-panel",
+                shiny::div(class = "vrf-files-header",
+                  shiny::span(class = "vrf-files-title", "Files to compare"),
+                  shiny::uiOutput("files_count", inline = TRUE),
+                  shiny::uiOutput("files_legend", inline = TRUE),
+                  shiny::span(class = "vrf-files-actions",
+                    shiny::tags$input(
+                      type        = "search",
+                      class       = "form-control input-sm vrf-files-search",
+                      placeholder = "Search files"
+                    ),
+                    shiny::tags$button(
+                      type  = "button",
+                      class = "btn btn-xs btn-default vrf-files-select",
+                      title = "Tick all files currently shown",
+                      "Select all"
+                    ),
+                    shiny::tags$button(
+                      type  = "button",
+                      class = "btn btn-xs btn-default vrf-files-clear",
+                      title = "Untick all files currently shown",
+                      "Clear"
+                    )
+                  )
+                ),
+                shiny::div(class = "vrf-files-filter-note"),
+                shiny::div(class = "vrf-files-body",
+                  shiny::checkboxGroupInput(
+                    "files_selected",
+                    label   = NULL,
+                    choices = character(0)
+                  )
+                )
+              )
             ),
           ),
         ),
@@ -153,11 +313,7 @@ search_container <- function() {
               ),
             ),
             shiny::column(6,
-              shiny::textInput(
-                "omit_file_rows",
-                "Omit rows with text",
-                "versicolor"
-              ),
+              vrf_omit_input("omit_file_rows"),
             ),
           ),
         ),
@@ -235,6 +391,7 @@ ui <- shiny::fluidPage(
   shinyjs::useShinyjs(),
   shiny::includeCSS("styles.css"),
   shiny::includeCSS("image_diff_styles.css"),
+  shiny::includeScript("files_filter.js"),
   javascript_additions(),
   page_icon(),
   search_container(),
@@ -466,6 +623,56 @@ server <- function(input, output, session) {
 
   do.call(shinyFiles::shinyFileChoose, c(list(input, "file1_select"), params))
   do.call(shinyFiles::shinyFileChoose, c(list(input, "file2_select"), params))
+
+  shiny::observeEvent(list(input$folder1, input$folder2), {
+    shiny::updateSelectizeInput(
+      session,
+      "file_name_pattern",
+      choices  = file_pattern_choices(input$folder1, input$folder2),
+      selected = shiny::isolate(input$file_name_pattern)
+    )
+  })
+
+  file_pairs <- shiny::reactive({
+    file_pair_choices(
+      input$folder1,
+      input$folder2,
+      collapse_patterns(input$file_name_pattern)
+    )
+  })
+
+  # all files are selected by default whenever the folders or pattern change
+  shiny::observe({
+    choices <- file_pairs()
+    shiny::updateCheckboxGroupInput(
+      session, "files_selected",
+      choiceNames  = choices$names,
+      choiceValues = choices$values,
+      selected     = choices$values
+    )
+  })
+
+  output$files_count <- shiny::renderUI({
+    total    <- length(file_pairs()$values)
+    selected <- length(input$files_selected)
+
+    shiny::span(
+      class = paste("vrf-files-count", if (selected == 0) "vrf-none"),
+      paste(selected, "of", total, "selected")
+    )
+  })
+
+  # buttons for showing only the files missing from the other folder (see
+  # files_filter.js)
+  output$files_legend <- shiny::renderUI({
+    pairs <- file_pairs()
+
+    shiny::span(class = "vrf-files-legend",
+      shiny::span(class = "vrf-files-legend-label", "Filter:"),
+      files_filter_button("only1", "Only in folder 1", pairs$only1),
+      files_filter_button("only2", "Only in folder 2", pairs$only2)
+    )
+  })
 
   default1 <- paste0(
     "Select the compared file folders and execute the summary",
@@ -753,18 +960,7 @@ server <- function(input, output, session) {
     shiny::req(list_of_files())
     reprocess()
 
-    # Natural sort so file2 comes before file10 regardless of naming convention
-    natural_key <- function(x) {
-      parts <- strsplit(x, "(?<=\\D)(?=\\d)|(?<=\\d)(?=\\D)", perl = TRUE)[[1]]
-      nums  <- suppressWarnings(as.numeric(parts))
-      paste(
-        ifelse(is.na(nums), parts, sprintf("%020.0f", nums)), collapse = "\t"
-      )
-    }
-    files_sorted <- list_of_files()
-    files_sorted <- files_sorted[
-      order(vapply(basename(files_sorted$file1), natural_key, character(1))),
-    ]
+    files_sorted <- sort_files(list_of_files())
 
     dt_file_list <- tibble::tibble(files_sorted) |>
       dplyr::mutate(
@@ -903,7 +1099,7 @@ server <- function(input, output, session) {
 
 list_files <- function(input, summary_text, current_omit_rv) {
   if (input$compare_tabs == "tabs_folder") {
-    current_omit_rv(input$omit_rows)
+    current_omit_rv(collapse_patterns(input$omit_rows))
 
     if (file.exists(input$folder1) && file.exists(input$folder2)) {
       set_visibility("comparison_comments_container", FALSE)
@@ -911,11 +1107,20 @@ list_files <- function(input, summary_text, current_omit_rv) {
       shinyjs::runjs("$('#download_html').css('display', 'inline-block');")
       set_reactive_text(summary_text, "")
 
-      verifyr2::list_folder_files(
+      files <- verifyr2::list_folder_files(
         input$folder1,
         input$folder2,
-        input$file_name_pattern
+        collapse_patterns(input$file_name_pattern)
       )
+
+      files <- files[pair_names(files) %in% input$files_selected, ]
+
+      if (nrow(files) == 0) {
+        set_reactive_text(summary_text, "No files selected for comparison")
+        return(NULL)
+      }
+
+      files
     } else {
       set_reactive_text(
         summary_text,
@@ -924,7 +1129,7 @@ list_files <- function(input, summary_text, current_omit_rv) {
       NULL
     }
   } else {
-    current_omit_rv(input$omit_file_rows)
+    current_omit_rv(collapse_patterns(input$omit_file_rows))
 
     if (file.exists(input$file1) && file.exists(input$file2)) {
       set_visibility("comparison_comments_container", FALSE)
